@@ -89,7 +89,7 @@ struct StageCard: View {
                     ["They're \(goal) — the app will ask you.", "Or your care team tells you to come in."])
         case .active:
             return ("Contractions are close, long and strong — hard to talk through.",
-                    ["Call the hospital and go. Bring the bag. She shouldn't drive.", "Keep timing on the way.",
+                    ["Call the hospital and go. Bring the bag. No driving during labor.", "Keep timing on the way.",
                      "Urge to push or cord visible: stay put, get low, and call the emergency number for help."],
                     ["You arrive — tap Hospital above, then \"We're here now\"."])
         case .hospital:

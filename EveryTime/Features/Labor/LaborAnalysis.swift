@@ -160,15 +160,6 @@ struct LaborAnalysis {
     var open: Contraction? { episode.last.flatMap { $0.end == nil ? $0 : nil } }
     var last: Contraction? { episode.last { !Self.isMisTap($0) } }
 
-    enum ButtonMode { case movement, contraction, feeding }
-
-    /// Movements before labor (from 26 weeks, SOGC 2023), contractions once they start, feeds after the birth.
-    var buttonMode: ButtonMode {
-        if birth != nil { return .feeding }
-        if stage >= .early || !episode.isEmpty { return .contraction }
-        return (settings.gestation(at: now, calendar: calendar)?.weeks ?? 26) >= 26 ? .movement : .contraction
-    }
-
     /// Taps of `kind` in the 24 hours up to now.
     func tally(_ kind: LaborEvent.Kind) -> Int {
         events.filter { $0.kind == kind && $0.time <= now && now.timeIntervalSince($0.time) < 24 * 3600 }.count
@@ -441,10 +432,6 @@ struct LaborAnalysis {
             lines.append("Born \(Self.time(birth.time))" + (birth.laborStart.map { " after \(Self.span(birth.time.timeIntervalSince($0))) of labor" } ?? ""))
         }
         let since = (episode.first?.start ?? now).addingTimeInterval(-Self.flagSpan)
-        let block = MovementBlock(containing: now, hours: settings.kickHours, events: events, calendar: calendar)
-        for b in [block.previous(events: events, calendar: calendar), block] where b.count > 0 {
-            lines.append("Baby moved \(b.label): \(b.count) times")
-        }
         if birth != nil {
             lines.append("Last 24 h: \(tally(.fed)) feeds, \(tally(.wet)) wet, \(tally(.dirty)) dirty")
         }

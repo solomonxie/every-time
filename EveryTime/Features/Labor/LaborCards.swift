@@ -147,7 +147,7 @@ struct LaborDetails: View {
     Taps under 10 s and contractions over 3 min (forgot to tap) aren't counted.
 
     Practice contractions (Braxton Hicks): irregular, not getting closer, mostly mild, ease with rest. \
-    Labor: regular, closer, longer, stronger, and keep going whatever she does. \
+    Labor: regular, closer, longer, stronger, and keep going no matter what. \
     "Regular" here means the gaps vary 30% or less — the app's own cut-off; no medical one exists.
 
     \(LaborGuide.warningSigns) \
@@ -215,7 +215,7 @@ struct LaborGuide: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Timing contractions — how it works").font(.headline)
-            step(1, "When she feels a contraction start, tap the big blue button below.")
+            step(1, "When a contraction starts, tap the big blue button below.")
             step(2, "When it ends, tap the same button again. It's red while timing.")
             step(3, "Repeat for every contraction, all through labor. Everything is saved.")
             step(4, "After a few, this spot tells you in plain words: keep timing, or call the hospital.")

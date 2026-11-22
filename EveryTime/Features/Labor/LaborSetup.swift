@@ -70,7 +70,7 @@ struct LaborSetup: View {
             }
             Stepper(settings.travelMinutes == 0 ? "Not set" : "About \(settings.travelMinutes) min", value: $settings.travelMinutes, in: 0...240, step: 5)
                 .font(.headline)
-            question("How will you get there?", hint: "Taxis and pick-ups add about 15 min of waiting. She shouldn't drive herself.")
+            question("How will you get there?", hint: "Taxis and pick-ups add about 15 min of waiting. No driving during labor.")
                 .padding(.top, 20)
             ForEach(LaborSettings.Transport.allCases, id: \.self) { t in
                 choice(t.title, isOn: settings.transport == t) { settings.transport = t }

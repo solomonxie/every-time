@@ -67,9 +67,8 @@ struct LaborView: View {
                         if !analysis.episode.isEmpty && analysis.stage < .hospital {
                             AdviceView(advice: analysis.advice, phone: settings.phone)
                         }
-                        bigButton(analysis)
+                        contractionButton(analysis)
                         afterButton(analysis)
-                        if analysis.buttonMode == .contraction { movedRow(analysis) }
                         if !analysis.episode.isEmpty && analysis.stage < .hospital {
                             GoalRow(check: analysis.ruleCheck, firstSign: !settings.plan.firstSign.isEmpty)
                         }
@@ -112,7 +111,7 @@ struct LaborView: View {
             Button("Bleeding") { add(.bleeding) }
             Button("Mucus plug / show") { add(.show) }
             Button("Baby moving less") { add(.lessMovement) }
-            Button("She rested or drank water") { add(.rested) }
+            Button("Rested or drank water") { add(.rested) }
             Button("Baby coming: urge to push, or cord visible") { add(.pushing) }
             Button("Write a note…") { writesNote = true }
         } message: {
@@ -139,18 +138,6 @@ struct LaborView: View {
     }
 
     // MARK: Button
-
-    /// The one big button: what it counts follows the stage.
-    @ViewBuilder
-    private func bigButton(_ analysis: LaborAnalysis) -> some View {
-        if analysis.buttonMode == .movement {
-            let block = MovementBlock(containing: analysis.now, hours: settings.kickHours, events: events)
-            tallyButton(symbol: "hand.tap.fill", title: "Baby moved",
-                        detail: "\(block.count) of \(settings.kickTarget) · \(block.label)") { addTally(.moved) }
-        } else {
-            contractionButton(analysis)
-        }
-    }
 
     private func tallyButton(symbol: String, title: String, detail: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -195,15 +182,7 @@ struct LaborView: View {
 
     @ViewBuilder
     private func afterButton(_ analysis: LaborAnalysis) -> some View {
-        if analysis.buttonMode == .movement {
-            let previous = MovementBlock(containing: analysis.now, hours: settings.kickHours, events: events).previous(events: events)
-            VStack(alignment: .leading, spacing: 10) {
-                Text("\(previous.label): \(previous.count). Baby moving less than usual? Call, whatever the count.")
-                    .font(.footnote).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Contraction started", systemImage: "timer") { toggle(analysis) }.buttonStyle(.soft)
-            }
-        } else if let open = analysis.open {
+        if let open = analysis.open {
             let mistake = Button("Tapped by mistake", role: .destructive) { delete([open.id]) }.buttonStyle(.soft).lineLimit(1)
             if analysis.now.timeIntervalSince(open.start) > LaborAnalysis.maxLength {
                 VStack(alignment: .leading, spacing: 8) {
@@ -224,18 +203,6 @@ struct LaborView: View {
                     .foregroundStyle(.secondary)
                 if analysis.now.timeIntervalSince(end) < 15 * 60 { strengthPicker(last) }
             }
-        }
-    }
-
-    /// Movements still matter in labor.
-    private func movedRow(_ analysis: LaborAnalysis) -> some View {
-        let block = MovementBlock(containing: analysis.now, hours: settings.kickHours, events: events)
-        return HStack(spacing: 10) {
-            Button("Baby moved", systemImage: "hand.tap") { addTally(.moved) }.buttonStyle(.soft)
-            Text("\(block.count) · \(block.label)")
-                .font(.subheadline).foregroundStyle(.secondary)
-                .contentTransition(.numericText())
-            Spacer(minLength: 0)
         }
     }
 
@@ -399,7 +366,6 @@ struct LaborView: View {
         events.append(event)
         tallies += 1
         let text = switch kind {
-        case .moved: "Movement saved"
         case .fed: "Feed saved"
         default: "Diaper saved"
         }
