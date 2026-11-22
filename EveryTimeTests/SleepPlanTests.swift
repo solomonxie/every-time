@@ -61,6 +61,11 @@ struct SleepPlanTests {
         #expect(plan(now, bed: date(2026, 3, 11, 9), wake: date(2026, 3, 12, 7)).choice.length <= Double(SleepRing.lengths.upperBound) * 60)
     }
 
+    @Test func oneCycleSnappedDownStaysPicked() {
+        let plan = plan(date(2026, 3, 10, 14), bed: date(2026, 3, 10, 23), wake: date(2026, 3, 11, 0, 40))
+        #expect(plan.choice.wake == date(2026, 3, 11, 0, 40))
+    }
+
     @Test func pastPickedBedMeansNowWhileItsWakeIsAhead() {
         let plan = plan(date(2026, 3, 10, 14), bed: date(2026, 3, 10, 13), wake: date(2026, 3, 10, 16))
         #expect(plan.choice.bed == date(2026, 3, 10, 14))

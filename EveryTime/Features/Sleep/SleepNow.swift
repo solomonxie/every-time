@@ -74,7 +74,7 @@ struct SleepNow {
     /// Every nap length, judged from `start`.
     private var naps: [Option] = []
     /// Whole-cycle wake times from `start`, longest first; the ones past the planned wake are for sleeping in.
-    private var nights: [Option] = []
+    private(set) var nights: [Option] = []
     /// Every nap length, with the pick for now marked if any is worth taking.
     private(set) var napOptions: [Option] = []
     /// Ways to sleep for the night from now; none during the day.
@@ -218,9 +218,8 @@ struct SleepNow {
 
     private func makeNights() -> [Option] {
         let asleep = start.addingTimeInterval(Self.fallAsleep)
-        return (1...8).reversed().compactMap { cycles in
+        return (1...8).reversed().map { cycles in
             let wake = asleep.addingTimeInterval(Double(cycles) * Self.cycle)
-            guard cycles >= 3 || zone == .lateNight else { return nil }
             let late = wake > day.nextWake.addingTimeInterval(15 * 60)
             return Option(kind: .night(cycles: cycles, wake: wake), title: "Sleep \(NapAdvice.hours(Double(cycles) * Self.cycle / 3600))",
                           detail: "\(cycles) full cycle\(cycles == 1 ? "" : "s")"

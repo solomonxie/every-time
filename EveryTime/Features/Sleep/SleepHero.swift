@@ -11,6 +11,8 @@ struct WakeChoice: Equatable {
     var fallAsleep: TimeInterval { resleep ? WakeCheck.fallBackAsleep : SleepSuggestion.fallAsleepTime }
     /// Shortest sleep offered: one cycle.
     var minLength: TimeInterval { fallAsleep + SleepSuggestion.cycleLength }
+    /// One cycle may snap down by half a ring step.
+    var shortestPick: TimeInterval { minLength - Double(SleepRing.step) * 30 }
 
     /// A bed on the nearest mark, up to half a step ahead, still starts now.
     var isNow: Bool { bed.timeIntervalSince(now) <= Double(SleepRing.step) * 30 }
@@ -82,9 +84,11 @@ struct SleepHero: View {
             Label(choice.fitLine, systemImage: choice.fit == .good ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(choice.fit.color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .contentTransition(.numericText())
             SleepRing(now: now, bed: kind == .nap ? nil : ringBed, wake: kind == .nap ? nil : ringWake,
-                      nap: kind == .nap ? napMinutes : nil, minLength: Int(choice.minLength / 60), resleep: choice.resleep)
+                      nap: kind == .nap ? napMinutes : nil, minLength: Int((choice.shortestPick / 60).rounded(.up)), resleep: choice.resleep)
                 .frame(maxWidth: 300)
                 .frame(maxWidth: .infinity)
             kindTiles
@@ -94,6 +98,7 @@ struct SleepHero: View {
                 .foregroundStyle(kind == .sleep && sleepNow.zone == .evening && sleepNow.sleepOptions.first?.level == .high
                                  ? Theme.Tone.bad : .secondary)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
         }
         .animation(.snappy, value: choice)
         .animation(.snappy, value: open)
@@ -165,7 +170,7 @@ struct SleepHero: View {
                 let up = SleepNow.clock(choice.bed.addingTimeInterval(Double(minutes) * 60))
                 Button { napMinutes = minutes } label: {
                     VStack(spacing: 4) {
-                        Text(up)
+                        Text("\(minutes) min")
                             .font(.system(.subheadline, design: .rounded, weight: .semibold))
                             .monospacedDigit()
                             .lineLimit(1)
@@ -174,8 +179,9 @@ struct SleepHero: View {
                             .frame(maxWidth: .infinity, minHeight: 44)
                             .foregroundStyle(picked ? Color.white : .primary)
                             .background(picked ? AnyShapeStyle(Color.indigo) : AnyShapeStyle(Theme.cardFill), in: Capsule())
-                        Text("\(minutes) min")
+                        Text(up)
                             .font(.caption2)
+                            .monospacedDigit()
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -221,7 +227,7 @@ struct SleepHero: View {
     /// The wheel gives a clock time; it lands on the right side of midnight, after now (bed) or after bed (wake).
     private func wheel(_ end: End) -> Binding<Date> {
         Binding(get: { end == .bed ? choice.bed : choice.wake }, set: { picked in
-            let floor = end == .bed ? now : choice.bed.addingTimeInterval(choice.minLength)
+            let floor = end == .bed ? now : choice.bed.addingTimeInterval(choice.shortestPick)
             var date = picked
             if date < floor { date = Calendar.current.date(byAdding: .day, value: 1, to: date) ?? date }
             if date.timeIntervalSince(floor) > Double(SleepRing.lengths.upperBound) * 60 {
@@ -240,7 +246,7 @@ struct SleepHero: View {
     private var chips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .top, spacing: 8) {
-                ForEach(sleepNow.options.filter { $0.time.timeIntervalSince(choice.bed) >= choice.minLength - 60 }) { option in
+                ForEach(sleepChips.filter { $0.time.timeIntervalSince(choice.bed) >= choice.minLength - 60 }) { option in
                     let time = SleepRing.snap(option.time)
                     let isPicked = abs(time.timeIntervalSince(choice.wake)) < 60
                     Button {
@@ -256,7 +262,7 @@ struct SleepHero: View {
                                     .monospacedDigit()
                             }
                             .padding(.horizontal, 12)
-                            .frame(minHeight: 36)
+                            .frame(minHeight: 44)
                             .foregroundStyle(isPicked ? Color.white : .primary)
                             .background(isPicked ? AnyShapeStyle(Color.indigo) : AnyShapeStyle(Theme.cardFill), in: Capsule())
                             Text(option.caption)
@@ -272,6 +278,19 @@ struct SleepHero: View {
             .padding(.horizontal, 2)
         }
         .scrollClipDisabled()
+    }
+
+    /// Every whole-cycle wake from bed, whatever the hour; the pick for now stays marked.
+    private var sleepChips: [SleepNow.Option] {
+        guard sleepNow.resleepShortfall == nil else { return sleepNow.options }
+        let pick = sleepNow.sleepOptions.first(where: \.isRecommended)?.id
+        return sleepNow.nights
+            .map { option in
+                var option = option
+                option.isRecommended = option.id == pick
+                return option
+            }
+            .sorted { $0.time < $1.time }
     }
 
     private static func dayText(_ time: Date) -> String {

@@ -163,14 +163,14 @@ struct PastNightRow: View {
     let need: TimeInterval
 
     var body: some View {
-        let fit = SleepSuggestion.fit(minutesInBed: Int((night.asleep + SleepSuggestion.fallAsleepTime) / 60))
+        let cycles = night.asleep / SleepSuggestion.cycleLength
         let score = SleepScore.score(asleep: night.asleep, need: need, energy: night.energy)
         SleepHistoryRow(
             date: night.end,
             detail: "\(SleepNow.clock(night.start)) – \(SleepNow.clock(night.end))",
             energy: night.energy,
             duration: NapAdvice.hours((night.asleep / 60).rounded() / 60),
-            note: "\(fit.cycles) \(fit.cycles == 1 ? "cycle" : "cycles")"
+            note: "\(cycles.formatted(.number.precision(.fractionLength(1)))) cycles"
         ) {
             VStack(spacing: 1) {
                 Image(systemName: "bed.double.fill").font(.title3).frame(width: 30, height: 22)

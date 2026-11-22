@@ -35,12 +35,12 @@ struct SleepPlan {
         let resleep = kind == .sleep && justWoke && bed.timeIntervalSince(now) <= Double(SleepRing.step) * 30
         let shortfall = resleep ? lastNight.map { SleepTrend.need(profile) - $0.asleep - resleptAsleep } : nil
         let sleepNow = SleepNow(advice: advice, start: bed, resleepShortfall: shortfall)
-        let shortest = WakeChoice(now: now, bed: bed, wake: bed, resleep: resleep).minLength
+        let shortest = WakeChoice(now: now, bed: bed, wake: bed, resleep: resleep).shortestPick
         let fits = { (wake: Date) in (shortest...longest).contains(wake.timeIntervalSince(bed)) ? wake : nil }
         let usual = fits(SleepRing.snap(usualWake(bed)))
         let long = sleepNow.pick.flatMap { fits(SleepRing.snap($0.time)) }
         let wake = kind == .nap ? bed.addingTimeInterval(Double(napMinutes) * 60)
-            : SleepRing.snap(pickedWake.flatMap { (shortest - 60...longest).contains($0.timeIntervalSince(bed)) ? $0 : nil }
+            : SleepRing.snap(pickedWake.flatMap { (shortest...longest).contains($0.timeIntervalSince(bed)) ? $0 : nil }
                 ?? (resleep ? long ?? usual : usual ?? long) ?? bed.addingTimeInterval(8 * 3600))
         return SleepPlan(kind: kind, choice: WakeChoice(now: now, bed: bed, wake: wake, resleep: resleep),
                          sleepNow: sleepNow, napBlocked: blocked)

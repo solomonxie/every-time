@@ -20,7 +20,7 @@ struct NightScreen: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 22) {
+            VStack(spacing: 14) {
                 switch phase {
                 case .waiting(let nap): waiting(nap)
                 case .asleep(let nap): asleep(nap)
@@ -29,7 +29,7 @@ struct NightScreen: View {
                 }
             }
             .padding(.horizontal, Theme.padding)
-            .padding(.top, 24)
+            .padding(.top, 8)
             .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -79,14 +79,17 @@ struct NightScreen: View {
             SleepRing(now: now, plan: nap)
                 .frame(maxWidth: 300)
             if !nap.isNap {
-                Text(answer(check, nap: nap))
+                let answer = Text(answer(check, nap: nap))
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(check.isFirstMinutes ? Self.dim : check.isAtCycleEnd ? Theme.Tone.good : Theme.Tone.warn)
                     .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 10) {
+                let progress = HStack(spacing: 10) {
                     CycleDots(count: cycles, tint: .indigo, done: Double(check.cycles) + check.intoCycle / WakeCheck.cycle)
                     Text("\(check.cycles) of \(cycles) \(cycles == 1 ? "cycle" : "cycles")").font(.footnote).foregroundStyle(Self.dim)
+                }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 14) { answer.lineLimit(1); progress }
+                    VStack(spacing: 8) { answer.fixedSize(horizontal: false, vertical: true); progress }
                 }
                 chipRow("Up at", times: upAt(nap, check: check), current: nap.ringsAlarm ? nap.alarm : nil) { NapSession.moveAlarm(to: $0) }
             }

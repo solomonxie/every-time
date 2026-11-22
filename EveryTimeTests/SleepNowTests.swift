@@ -73,9 +73,10 @@ struct SleepNowTests {
     @Test func bedtimePicksLongestWakeBeforePlannedWake() {
         let now = sleepNow(date(2026, 3, 10, 22))
         #expect(now.zone == .bedtime)
-        #expect(now.sleepOptions.map(\.id) == ["night8", "night7", "night6", "night5", "night4", "night3"])
+        #expect(now.sleepOptions.map(\.id) == ["night8", "night7", "night6", "night5", "night4", "night3", "night2", "night1"])
         #expect(now.sleepOptions.map(\.time) == [date(2026, 3, 11, 10, 15), date(2026, 3, 11, 8, 45), date(2026, 3, 11, 7, 15),
-                                                 date(2026, 3, 11, 5, 45), date(2026, 3, 11, 4, 15), date(2026, 3, 11, 2, 45)])
+                                                 date(2026, 3, 11, 5, 45), date(2026, 3, 11, 4, 15), date(2026, 3, 11, 2, 45),
+                                                 date(2026, 3, 11, 1, 15), date(2026, 3, 10, 23, 45)])
         #expect(recommended(now.sleepOptions) == ["night5"])
         // 7:15 is within the 15-min slack of the 7:00 wake: not "sleep in", but not the pick either.
         #expect(now.sleepOptions[0].caption == "8 · sleep in")
@@ -124,7 +125,7 @@ struct SleepNowTests {
     @Test func bedtimeChipsAreEarliestFirst() {
         let now = sleepNow(date(2026, 3, 10, 22))
         // A nap this close to bed is .high, so none is offered.
-        #expect(now.options.map(\.id) == ["night3", "night4", "night5", "night6", "night7", "night8"])
+        #expect(now.options.map(\.id) == ["night1", "night2", "night3", "night4", "night5", "night6", "night7", "night8"])
         #expect(now.pick?.id == "night5")
     }
 

@@ -386,11 +386,12 @@ struct SleepRing: View {
 
 /// What to stop before a night, and when.
 enum Cutoff: CaseIterable {
-    case caffeine, food
+    case caffeine, alcohol, food
 
     func time(bed: Date) -> Date {
         switch self {
         case .caffeine: Caffeine.cutoff(bed: bed)
+        case .alcohol: Alcohol.cutoff(bed: bed)
         case .food: LastMeal.cutoff(bed: bed)
         }
     }
@@ -398,6 +399,7 @@ enum Cutoff: CaseIterable {
     var color: Color {
         switch self {
         case .caffeine: .brown
+        case .alcohol: .purple
         case .food: .orange
         }
     }
@@ -405,6 +407,7 @@ enum Cutoff: CaseIterable {
     var symbol: String {
         switch self {
         case .caffeine: "cup.and.saucer.fill"
+        case .alcohol: "wineglass.fill"
         case .food: "fork.knife"
         }
     }
@@ -412,12 +415,13 @@ enum Cutoff: CaseIterable {
     var name: String {
         switch self {
         case .caffeine: "Coffee"
+        case .alcohol: "Alcohol"
         case .food: "Food"
         }
     }
 }
 
-/// Before a night: how long coffee and food are still fine, as a countdown that drains toward the cutoff.
+/// Before a night: how long coffee, alcohol and food are still fine, as a countdown that drains toward the cutoff.
 struct CutoffLegend: View {
     let bed: Date
     let wake: Date

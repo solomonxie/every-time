@@ -282,8 +282,9 @@ struct SleepTimeView: View {
         Sleep now sets the alarm at the picked time; drag the ring or tap a chip to change it. \
         Chip dots: green 5–6 cycles or a short nap, orange 3–4, red 1–2. \
         The line above the ring: green wakes between cycles, orange in light sleep, red in deep sleep. \
-        Before a night, "Before bed" counts down how long coffee and food are still fine: \
+        Before a night, "Before bed" counts down how long coffee, alcohol and food are still fine: \
         coffee until \(Int(Caffeine.hoursBeforeBed)) h before bed (caffeine lasts ~5 h per half), \
+        alcohol until \(Int(Alcohol.hoursBeforeBed)) h before bed (it cuts dream sleep and wakes you later in the night), \
         food until \(Int(LastMeal.hoursBeforeBed)) h before bed (late meals mean more night waking and higher \
         overnight blood sugar). A rough guide, not medical advice.
         """ }
