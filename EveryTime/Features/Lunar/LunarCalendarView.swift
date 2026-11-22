@@ -3,14 +3,27 @@ import SwiftUI
 
 struct LunarCalendarView: View {
     @Stored(LunarNotifications.storageKey) private var events: [LunarEvent] = []
-    @State private var convertDate = Date.now
+    @State private var selectedDate = Date.now
     @State private var isAdding = false
     @State private var calendarMessage: String?
 
     var body: some View {
         List {
-            TodayCard().cardRow()
-            ConverterCard(date: $convertDate).cardRow()
+            LunarMonthCard(selected: $selectedDate, events: events).cardRow()
+            DayDetailCard(date: selectedDate, events: events).cardRow()
+            ConverterCard().cardRow()
+            NavigationLink { SolarTermsView() } label: {
+                Card {
+                    HStack {
+                        Label("24 Solar Terms · 二十四节气", systemImage: "leaf")
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary)
+                    }
+                    .font(.cardTitle)
+                }
+            }
+            .buttonStyle(.plain)
+            .cardRow()
             SectionLabel(title: "Events") {
                 if !events.isEmpty { Text("\(events.count)").font(.label).foregroundStyle(.tertiary) }
             }
@@ -78,53 +91,6 @@ private extension View {
         listRowInsets(EdgeInsets(top: vertical, leading: Theme.padding, bottom: vertical, trailing: Theme.padding))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
-    }
-}
-
-private struct TodayCard: View {
-    var body: some View {
-        let today = Lunar.date(of: .now)
-        Card(padding: 20) {
-            Text("Today").font(.label).foregroundStyle(.secondary)
-            Text(today.chinese)
-                .font(.system(size: 52, weight: .semibold, design: .rounded))
-                .minimumScaleFactor(0.6)
-                .lineLimit(1)
-            HStack(alignment: .firstTextBaseline) {
-                Text(Lunar.stemBranchYear(of: .now)).font(.cardTitle)
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(Date.now, format: .dateTime.weekday(.abbreviated).month().day().year())
-                    Text(today.numeric).foregroundStyle(.secondary)
-                }
-                .font(.subheadline)
-            }
-        }
-    }
-}
-
-private struct ConverterCard: View {
-    @Binding var date: Date
-
-    var body: some View {
-        let lunar = Lunar.date(of: date)
-        Card {
-            SectionLabel("Convert").padding(.horizontal, -4)
-            HStack(spacing: 10) {
-                DatePicker("Date", selection: $date, displayedComponents: .date)
-                    .labelsHidden()
-                Image(systemName: "arrow.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                Spacer(minLength: 0)
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(lunar.chinese).font(.system(.title3, design: .rounded, weight: .semibold))
-                    Text("\(Lunar.stemBranchYear(of: date)) · \(lunar.numeric)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .contentTransition(.numericText())
-                .animation(.snappy, value: date)
-            }
-        }
     }
 }
 

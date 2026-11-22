@@ -157,4 +157,21 @@ enum Lunar {
         guard let length = cal.range(of: .day, in: .month, for: monthStart)?.count else { return nil }
         return cal.date(byAdding: .day, value: min(max(day, 1), length) - 1, to: monthStart)
     }
+
+    /// Gregorian date of a lunar date in lunar year `year` (labelled by its Gregorian year).
+    static func solarDate(year: Int, month: Int, day: Int, leap: Bool, calendar cal: Calendar = calendar()) -> Date? {
+        var greg = Calendar(identifier: .gregorian)
+        greg.timeZone = cal.timeZone
+        guard let ref = greg.date(from: DateComponents(year: year, month: 6, day: 15)),
+              var cursor = greg.date(from: DateComponents(year: year, month: 1, day: 1)) else { return nil }
+        let target = cal.dateComponents([.era, .year], from: ref)
+        for _ in 0..<420 {
+            let c = cal.dateComponents([.era, .year, .month, .day], from: cursor)
+            let isLeap = cal.dateComponents([.month], from: cursor).isLeapMonth ?? false
+            if c.era == target.era, c.year == target.year, c.month == month, c.day == day, isLeap == leap { return cursor }
+            guard let next = greg.date(byAdding: .day, value: 1, to: cursor) else { return nil }
+            cursor = next
+        }
+        return nil
+    }
 }
