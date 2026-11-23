@@ -117,7 +117,7 @@ struct MissedNapRow: View {
     var body: some View {
         SleepHistoryRow(date: window.start, detail: "No nap \(SleepNow.clock(window.start)) – \(SleepNow.clock(window.end))",
                         duration: "Missed") {
-            Image(systemName: "powersleep").font(.title3).frame(width: 30, height: 22).foregroundStyle(Theme.Tone.warn)
+            Image(systemName: "sofa.fill").font(.callout).frame(width: 30, height: 22).foregroundStyle(.yellow)
         }
     }
 }

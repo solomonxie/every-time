@@ -127,7 +127,7 @@ struct NapRow: View {
             energy: session.energy,
             duration: "\(Int(session.inBed / 60)) min"
         ) {
-            Image(systemName: "sofa.fill").font(.title3).frame(width: 30, height: 22).foregroundStyle(level.tint)
+            Image(systemName: "sofa.fill").font(.callout).frame(width: 30, height: 22).foregroundStyle(level.tint)
         }
     }
 }

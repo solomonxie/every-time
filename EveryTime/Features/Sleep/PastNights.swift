@@ -173,7 +173,7 @@ struct PastNightRow: View {
             note: "\(cycles.formatted(.number.precision(.fractionLength(1)))) cycles"
         ) {
             VStack(spacing: 1) {
-                Image(systemName: "bed.double.fill").font(.title3).frame(width: 30, height: 22)
+                Image(systemName: "moon.zzz.fill").font(.title3).frame(width: 30, height: 22)
                 Text("\(score)").font(.clock(14, weight: .semibold))
             }
             .foregroundStyle(SleepScore.level(score).tint)
