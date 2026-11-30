@@ -199,7 +199,7 @@ struct LogNapSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                DatePicker("Went to bed", selection: $start, in: ...Date.now)
+                DatePicker("Bedtime", selection: $start, in: ...Date.now)
                 DatePicker("Woke up", selection: $end, in: start...Date.now)
                 LabeledContent(Night.isNap(end.timeIntervalSince(start)) ? "Nap" : "Night", value: ActivityLog.duration(max(0, end.timeIntervalSince(start))))
                 Section {
@@ -236,7 +236,7 @@ struct SleepEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                DatePicker("Went to bed", selection: $nap.start, in: ...Date.now)
+                DatePicker("Bedtime", selection: $nap.start, in: ...Date.now)
                 DatePicker("Woke up", selection: $nap.end, in: nap.start...Date.now)
                 LabeledContent(nap.isNight ? "Night" : "Nap", value: ActivityLog.duration(nap.duration))
                 Section {
