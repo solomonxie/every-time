@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><script src=c.js></script></head><body><div class=ph id=a></div><div class=ph id=b></div><div class=ph id=c></div><script>
+const cap=(t,s)=>'<div style="margin:0 0 8px"><b style="font-size:14px">'+t+'</b><div class=mut style="font-size:12px">'+s+'</div></div>';
+const tg=(on)=>'<span style="display:inline-block;width:40px;height:24px;border-radius:99px;background:'+(on?'#16a34a':'#d1d5db')+';position:relative"><span style="position:absolute;top:2px;'+(on?'right':'left')+':2px;width:20px;height:20px;border-radius:50%;background:#fff"></span></span>';
+const rw=(l,v)=>'<div class="row sp" style="padding:10px 0;border-bottom:1px solid #eee"><span>'+l+'</span>'+v+'</div>';
+const btn=(t,c)=>'<div class=btn style="margin-top:12px;'+(c||'')+'">'+t+'</div>';
+
+a.innerHTML=bar('Settings','Done')+cap('D · Settings: backup and shared features','One place lists what is shared, per feature. Backup is a switch with a plain explanation.')
++'<h1 style="margin:2px 0 8px">iCloud backup</h1><div class=card style="padding:4px 14px">'+rw('Back up to iCloud','<span>'+tg(1)+'</span>')+rw('Last backup','<b>Today 9:12p</b>')+'</div><div class=lbl style="margin:14px 0 6px">SHARED FEATURES</div>'
++'<div class=card style="padding:4px 14px">'+rw('👶 Baby · Christine labor','<span class=mut>2 people ›</span>')+rw('🌍 World clocks','<span class=mut>Not shared</span>')+rw('🌙 Sleep time','<span class=mut>Not shared</span>')+'</div>'
++'<div class=mut style="font-size:12px;margin:8px 4px">Sharing is managed only here. Each feature is shared on its own; tap a row to invite or manage.</div>';
+
+b.innerHTML=bar('Settings','Done')+cap('E · Turning backup off asks first','Says what pauses. Nothing is deleted anywhere. Default button keeps backup on.')
++'<h1 style="margin:2px 0 8px">iCloud backup</h1><div class=card style="padding:4px 14px">'+rw('Back up to iCloud','<span>'+tg(0)+'</span>')+'</div>'
++'<div style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;padding:18px;box-shadow:0 -8px 30px #0003"><b style="font-size:16px">Turn off iCloud backup?</b><div class=mut style="font-size:13px;margin:6px 0 4px">Sharing on this phone will pause: you will stop sending and receiving entries for Baby · Christine labor.</div><div class=mut style="font-size:13px"><b>Nothing is deleted.</b> Your data, the shared data, and the other person\'s copy all stay. Turn backup on again to resume.</div>'+btn('Keep backup on')+btn('Turn off and pause sharing','background:#fee2e2;color:#b91c1c')+'</div>';
+
+c.innerHTML=bar('Baby','⚙')+cap('F · Owner deleted the app or stopped sharing','Partner keeps everything: the last synced copy plus their own backup. One tap makes it theirs.')
++'<h1 style="margin:2px 0 8px">Christine labor</h1><div class=card style="padding:12px 14px;background:#fff7ed;margin-bottom:10px"><b style="font-size:14px">No longer shared</b><div class=mut style="font-size:12px;margin-top:4px">Solomon stopped sharing or removed the app. Your copy is complete up to Dec 19, 9:12p and is in your iCloud backup.</div></div>'
++btn('Keep as my own')+btn('Invite Solomon again','background:#eee;color:#111')+'<div class=mut style="font-size:12px;margin:10px 4px">Keep as my own turns it into a normal labor on your phone. You can share it again with anyone.</div>';
+</script></body></html>

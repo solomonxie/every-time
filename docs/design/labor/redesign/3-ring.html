@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><script src=c.js></script></head><body><div class=ph id=a></div><div class=ph id=b></div><script>
+const ringSvg=()=>{const R=120,C=150;let s=`<svg width=300 height=300 viewBox="0 0 300 300"><circle cx=150 cy=150 r=${R} fill=none stroke="rgba(15,23,42,.07)" stroke-width=26 />`;
+const ang=m=>m/1440*2*Math.PI-Math.PI/2,P=(r,m)=>[C+r*Math.cos(ang(m)),C+r*Math.sin(ang(m))];
+SLEEP.forEach(([x,y])=>{const A=P(R,x),B=P(R,y);s+=`<path d="M${A}A${R},${R} 0 ${y-x>720?1:0} 1 ${B}" stroke="#7c3aed" stroke-width=26 fill=none opacity=.75 />`});
+FEEDS.forEach(m=>{const p=P(R,m);s+=`<circle cx=${p[0]} cy=${p[1]} r=8 fill="#2563eb" stroke=#fff stroke-width=2 />`});
+DIAP.forEach(m=>{const p=P(R+22,m);s+=`<circle cx=${p[0]} cy=${p[1]} r=4 fill="#d97706" />`});
+const n=P(R-26,NOWM),q=P(R+30,NOWM);s+=`<line x1=${n[0]} y1=${n[1]} x2=${q[0]} y2=${q[1]} stroke=#ef4444 stroke-width=3 />`;
+[["12a",0],["6a",360],["12p",720],["6p",1080]].forEach(([t,m])=>{const p=P(R-38,m);s+=`<text x=${p[0]} y=${p[1]+4} font-size=11 fill="#64748b" text-anchor=middle>${t}</text>`});
+return s+"</svg>"};
+a.innerHTML=topbar("Day 3","⚙")+hdr()+`<div style="position:relative;width:300px;margin:6px auto 0">${ringSvg()}<div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center"><div><div class=num style="font-size:40px">2:30p</div><div class=mut style="font-size:12px">6 feeds · 9 h asleep</div></div></div></div><div class=row style="justify-content:center;gap:14px;font-size:12px;margin:8px 0"><span><b style="color:#2563eb">●</b> feed</span><span><b style="color:#d97706">●</b> diaper</span><span><b style="color:#7c3aed">●</b> sleep</span></div>`+tiles();
+b.innerHTML=a.innerHTML+sheetFeed().replace("Feed</h2>","Feed at 11:30 AM</h2>")</script></body></html>

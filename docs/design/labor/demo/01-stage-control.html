@@ -1,0 +1,90 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Labor — stage control</title><link rel=stylesheet href=base.css>
+<style>
+.bar{display:flex;position:relative}.bar:before{content:"";position:absolute;left:10%;right:10%;top:15px;height:2px;background:#d1d5db}
+.st{flex:1;text-align:center;background:none;color:#6b7280;padding:0;position:relative}
+.st i{display:grid;place-items:center;margin:0 auto 4px;width:30px;height:30px;border-radius:50%;background:#d1d5db;color:#fff;font-style:normal;font-size:13px}
+.st.done i{background:var(--acc)}.st.cur i{background:var(--acc);box-shadow:0 0 0 4px #2563eb30}.st.cur{color:#111;font-weight:700}
+.st small{display:block;font-weight:500;font-size:11px;color:var(--mute);min-height:14px}
+.st.done small{color:var(--acc)}
+.big{font:700 34px -apple-system,system-ui,sans-serif;text-align:center;margin:8px 0}
+</style></head><body>
+<div class=note><h2>Stage control + catch-up</h2><ul>
+<li>Today: tapping a stage only <i>previews</i>; saving always stamps <b>now</b>. A missed step can't be back-dated or fixed.</li>
+<li>Here every stage is one tap → one sheet: <b>When?</b> (Now / 10 min / 30 min / 1 h ago / nudge ±1, ±5).</li>
+<li>Reached stages show their time. Tap one to <b>edit the time</b> or <b>go back</b>.</li>
+<li>Time is checked against the stages around it.</li>
+<li><code>+ Add something I missed</code> puts any event at any past time; the timeline stays sorted.</li>
+<li>Every change gives an <b>Undo</b> toast.</li>
+<li>Clock in this demo is frozen at <b>4:05 AM</b>.</li></ul></div>
+
+<div class=phone id=app>
+ <div class=nav><small>‹ More</small><span>My labor</span><small>⇪ ⚙</small></div>
+ <div class=scroll>
+  <div class=card><div class=bar id=bar></div></div>
+  <div class="card" id=hint></div>
+  <div class="row"><button class=ghost style="flex:1" onclick="openAdd()">＋ Add something I missed</button></div>
+  <div class=card><p class=label>Timeline · Sat, Oct 18</p><div id=tl></div></div>
+ </div>
+ <div class=scrim id=scrim onclick=closeSheet()></div>
+ <div class=sheet id=sheet></div>
+ <div class=toast id=toast><span id=tt></span><span class=sp></span><button onclick=undo()>Undo</button></div>
+</div>
+
+<script>
+const NOW=4*60+5, S=['before','early','active','hospital','born'];
+const T={before:'Before labor',early:'Early labor',active:'Active labor',hospital:'At the hospital',born:'Baby is born'};
+const SH={before:'Before',early:'Early',active:'Active',hospital:'Hospital',born:'Born'};
+const INFO={early:'Regular contractions, often 5–20 min apart. Stay home, rest, eat light.',active:'Close, long, strong. Call the hospital and go.',hospital:'The midwife takes over. Show them the summary.',born:'Congratulations! Everything stays in the timeline.',before:'Practice contractions are normal. Rest and drink water.'};
+let st={before:0,early:190}, cur='early';
+let events=[{t:162,k:'💧',n:'Waters broke · clear'},{t:185,k:'⏱',n:'Contraction · 1:02 · Strong'},{t:200,k:'⏱',n:'Contraction · 0:58 · Strong'}];
+let hist=[],pick=null,when=NOW;
+const fmt=m=>{m=((m%1440)+1440)%1440;let h=Math.floor(m/60),mm=m%60,a=h<12?'AM':'PM';h=h%12||12;return h+':'+String(mm).padStart(2,'0')+' '+a};
+const ago=m=>NOW-m<=0?'now':(NOW-m<60?(NOW-m)+' min ago':Math.floor((NOW-m)/60)+' h '+((NOW-m)%60?(NOW-m)%60+' m':'')+' ago');
+const $=id=>document.getElementById(id);
+function snap(){hist.push(JSON.stringify({st,cur,events}))}
+function undo(){if(!hist.length)return;({st,cur,events}=JSON.parse(hist.pop()));$('toast').classList.remove('show');render()}
+let tmr;function toast(t){$('tt').textContent=t;$('toast').classList.add('show');clearTimeout(tmr);tmr=setTimeout(()=>$('toast').classList.remove('show'),4500)}
+function render(){
+ $('bar').innerHTML=S.map(s=>{const i=S.indexOf(s),c=S.indexOf(cur),cls=i<=c?(i==c?'done cur':'done'):'';
+  return `<button class="st ${cls}" onclick="tapStage('${s}')"><i>${i<c?'✓':''}</i>${SH[s]}<small>${i<=c&&st[s]!=null&&s!='before'?fmt(st[s])+' ✎':''}</small></button>`}).join('');
+ $('hint').innerHTML=`<div class=h style="font-size:17px">You're here: ${T[cur]}</div><div class=sub style="margin-top:4px">${INFO[cur]}</div>`;
+ const rows=[...events.map(e=>({...e})),...S.filter(s=>s!='before'&&S.indexOf(s)<=S.indexOf(cur)).map(s=>({t:st[s],k:'⚑',n:T[s],stage:s}))].sort((a,b)=>b.t-a.t);
+ $('tl').innerHTML=rows.map(r=>`<div class=tl><time>${fmt(r.t)}</time><div class=dot style="background:${r.stage?'#2563eb':'#9ca3af'}">${r.k}</div><div class=sp>${r.n}</div>${r.stage?`<button class=ghost style="padding:4px 10px" onclick="tapStage('${r.stage}')">Edit</button>`:''}</div>`).join('');
+}
+function lo(s){const i=S.indexOf(s);return i<=1?0:st[S[i-1]]??0}
+function hi(s){const i=S.indexOf(s),n=S[i+1];return n&&st[n]!=null&&S.indexOf(n)<=S.indexOf(cur)?st[n]:NOW}
+function tapStage(s){
+ const i=S.indexOf(s),c=S.indexOf(cur);pick=s;
+ if(i>c){when=NOW;sheetForward(s)}else{when=st[s]??0;sheetEdit(s,i==c)}
+ openSheet()}
+function chips(){return `<div class=chips>${[['Now',0],['10 min ago',10],['30 min ago',30],['1 h ago',60]].map(([l,d])=>`<button class="${when==NOW-d?'on':''}" onclick="setWhen(${NOW-d})">${l}</button>`).join('')}</div>
+ <div class=stepper style="justify-content:center;margin:14px 0 4px"><button onclick="nudge(-5)">−5</button><button onclick="nudge(-1)">−</button><div class=v>${fmt(when)}</div><button onclick="nudge(1)">+</button><button onclick="nudge(5)">+5</button></div>
+ <div class=sub style="text-align:center">${ago(when)}</div>`}
+function check(s){const a=lo(s),b=hi(s);if(when<a)return `Must be after ${fmt(a)}`;if(when>b)return b==NOW?'Can\'t be in the future':`Must be before ${fmt(b)}`;return ''}
+function body(btnLabel,extra=''){const err=check(pick);return `${chips()}<div class="warn red ${err?'':'hide'}" style="margin-top:10px">${err}</div>${extra}
+ <div class=row style="margin-top:16px"><button class=ghost onclick=closeSheet()>Cancel</button><span class=sp></span><button class=prim ${err?'disabled style="opacity:.4"':''} onclick="save()">${btnLabel}</button></div>`}
+function sheetForward(s){$('sheet').innerHTML=`<div class=grab></div><div class=h>${T[s]}</div><div class=sub style="margin:2px 0 12px">When did it start? Saved with this time.</div><div id=body>${body('Save')}</div>
+ <details style="margin-top:12px"><summary class=sub>What is this stage?</summary><p class=sub>${INFO[s]}</p></details>`}
+function sheetEdit(s,isCur){const i=S.indexOf(s);
+ if(s=='before'){$('sheet').innerHTML=`<div class=grab></div><div class=h>Before labor</div><div class=sub style="margin:2px 0 14px">Contractions stopped or it was a false alarm?</div><button class=bad onclick="goBack('before')">We're back to Before labor</button> <button class=ghost onclick=closeSheet()>Cancel</button>`;return}
+ $('sheet').innerHTML=`<div class=grab></div><div class=h>${T[s]}</div><div class=sub style="margin:2px 0 12px">${isCur?'You are here. Fix when it started, or step back.':'Already passed. Fix the time, or go back here.'}</div><div id=body>${body('Save time', i>0?`<div class=row style="margin-top:14px">${isCur?`<button class=bad onclick="goBack('${S[i-1]}')">Tapped by mistake — back to ${SH[S[i-1]]}</button>`:`<button class=bad onclick="goBack('${s}')">We're back at ${SH[s]} (sent home)</button>`}</div>`:'')}</div>`}
+function setWhen(v){when=v;refresh()}function nudge(d){when=Math.max(0,Math.min(NOW,when+d));refresh()}
+function refresh(){const c=S.indexOf(cur),i=S.indexOf(pick);(i>c?sheetForward:s=>sheetEdit(s,i==c))(pick)}
+function save(){snap();const i=S.indexOf(pick),c=S.indexOf(cur);
+ if(i>c){for(let k=c+1;k<=i;k++)st[S[k]]=when;cur=pick;toast(`${T[pick]} saved at ${fmt(when)}`)}
+ else{st[pick]=when;toast(`${SH[pick]} moved to ${fmt(when)}`)}
+ closeSheet();render()}
+function goBack(s){snap();const i=S.indexOf(s);S.slice(i+1).forEach(x=>delete st[x]);cur=s;closeSheet();render();toast(`Back to ${T[s]}`)}
+/* add a missed event */
+let kind='💧 Waters broke';
+function openAdd(){when=NOW-20;pick=null;drawAdd();openSheet()}
+function drawAdd(){const ks=['💧 Waters broke','🩸 Bleeding','⭕ Mucus plug','🛏 Rested','⏱ Contraction','📝 Note'];
+ $('sheet').innerHTML=`<div class=grab></div><div class=h>Add something I missed</div><div class=sub style="margin:2px 0 12px">What happened, and when?</div>
+ <div class=chips style="margin-bottom:14px">${ks.map(k=>`<button class="${k==kind?'on':''}" onclick="kind='${k}';drawAdd()">${k}</button>`).join('')}</div>${chips().replace(/setWhen/g,'setW').replace(/nudge/g,'nudg')}
+ <div class=row style="margin-top:16px"><button class=ghost onclick=closeSheet()>Cancel</button><span class=sp></span><button class=prim onclick="addEv()">Add at ${fmt(when)}</button></div>`}
+function setW(v){when=v;drawAdd()}function nudg(d){when=Math.max(0,Math.min(NOW,when+d));drawAdd()}
+function addEv(){snap();const [k,...n]=kind.split(' ');events.push({t:when,k,n:n.join(' ')});closeSheet();render();toast(`Added at ${fmt(when)}`)}
+function openSheet(){$('sheet').classList.add('open');$('scrim').classList.add('open')}
+function closeSheet(){$('sheet').classList.remove('open');$('scrim').classList.remove('open')}
+render();
+</script></body></html>

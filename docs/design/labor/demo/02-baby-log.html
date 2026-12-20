@@ -1,0 +1,145 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Baby — feed, diaper, sleep</title><link rel=stylesheet href=base.css>
+<style>
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{border-radius:18px;padding:14px 8px;color:#fff;text-align:center;display:flex;flex-direction:column;gap:3px;align-items:center}
+.tile b{font-size:16px}.tile span{font-size:11px;opacity:.9;font-weight:500}.tile .ic{font-size:26px}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.sum b{display:block;font:700 20px -apple-system,system-ui,sans-serif}.sum span{font-size:11px;color:var(--mute)}
+.lane{position:relative;height:22px;margin:5px 0;background:#f3f4f6;border-radius:6px;cursor:copy}
+.lane i{position:absolute;top:3px;bottom:3px;width:4px;border-radius:2px;margin-left:-2px}.lane u{position:absolute;top:3px;bottom:3px;border-radius:3px;opacity:.85}
+.now{position:absolute;top:0;bottom:0;width:2px;background:var(--bad);z-index:2}
+.axis{display:flex;justify-content:space-between;font-size:10px;color:var(--mute);margin-left:0}
+.lblw{display:flex;gap:6px;align-items:center;font-size:11px;color:var(--mute)}
+.opt{display:flex;gap:8px;flex-wrap:wrap}.opt button{flex:1;min-width:70px;background:#eef0f4;color:#111;font-weight:500}.opt button.on{background:var(--acc);color:#fff}
+.sw{width:22px;height:22px;border-radius:50%;display:inline-block;vertical-align:middle;margin-right:4px;border:1px solid #0002}
+.sec{margin:14px 0 6px}
+.days{display:flex;align-items:center;justify-content:space-between}.days button{padding:4px 12px}
+</style></head><body>
+<div class=note><h2>Baby page after birth</h2><ul>
+<li>Today: one <b>Fed</b> button, Wet / Dirty, no type, no amount, no sleep, and the time is always <b>now</b>.</li>
+<li>Three tiles: <b>Feed · Diaper · Sleep</b>. Each opens one sheet, pre-filled from the last entry (next breast side, same bottle amount).</li>
+<li>Every sheet has <b>When</b>: Now / 5 / 15 / 30 min / 1 h ago, plus ±1/±5 nudge. A forgotten log is the same two taps.</li>
+<li><b>Gaps</b> are shown as striped rows: "4 h 50 m since the last feed — missed one?" Tap → sheet at the middle of the gap.</li>
+<li>The <b>day strip</b> shows feeds, diapers and sleep over 24 h. Tap an empty spot in a lane to add one there.</li>
+<li>Tap any row to edit or delete. ‹ › browses days. Undo toast on every save.</li>
+<li>Demo clock frozen at <b>2:30 PM, day 3</b>.</li></ul></div>
+
+<div class=phone>
+ <div class=nav><small>‹ More</small><span>Baby · day 3</span><small>⇪ ⚙</small></div>
+ <div class=scroll id=main></div>
+ <div class=scrim id=scrim onclick=closeSheet()></div>
+ <div class=sheet id=sheet></div>
+ <div class=toast id=toast><span id=tt></span><span class=sp></span><button onclick=undo()>Undo</button></div>
+</div>
+
+<script>
+const NOW=870,H=60,$=id=>document.getElementById(id);
+const fmt=m=>{m=((m%1440)+1440)%1440;let h=Math.floor(m/60),mm=m%60,a=h<12?'AM':'PM';h=h%12||12;return h+':'+String(mm).padStart(2,'0')+' '+a};
+const dur=m=>m<60?m+' m':Math.floor(m/60)+' h'+(m%60?' '+m%60+' m':'');
+const agoTxt=m=>m<=0?'now':dur(m)+' ago';
+let id=1;const L=(t,type,d)=>({id:id++,t,type,...d});
+let logs=[
+ L(-1440+60*19+40,'feed',{kind:'breast',side:'L',mins:15}),L(-1440+60*20,'diaper',{what:'both',color:'yellow'}),
+ L(-1440+60*21,'sleep',{end:-1440+60*23}),L(-1440+60*23+30,'feed',{kind:'bottle',milk:'formula',amt:80}),
+ L(-1440+60*26,'feed',{kind:'breast',side:'R',mins:12}),L(-1440+60*30,'feed',{kind:'bottle',milk:'pumped',amt:70}),L(-1440+60*31,'diaper',{what:'wet'}),
+ L(415,'feed',{kind:'breast',side:'R',mins:14}),L(440,'diaper',{what:'wet'}),L(450,'sleep',{end:550}),
+ L(580,'feed',{kind:'bottle',milk:'formula',amt:90}),L(605,'diaper',{what:'dirty',color:'yellow'}),L(615,'sleep',{end:700}),L(715,'diaper',{what:'wet'}),L(780,'sleep',{end:840})
+];
+let day=0,hist=[],sleeping=null,sheet=null,tmr;
+const snap=()=>hist.push(JSON.stringify({logs,sleeping}));
+function undo(){if(!hist.length)return;({logs,sleeping}=JSON.parse(hist.pop()));$('toast').classList.remove('show');render()}
+function toast(t){$('tt').textContent=t;$('toast').classList.add('show');clearTimeout(tmr);tmr=setTimeout(()=>$('toast').classList.remove('show'),4500)}
+const feeds=()=>logs.filter(l=>l.type=='feed').sort((a,b)=>a.t-b.t);
+const last=ty=>logs.filter(l=>l.type==ty).sort((a,b)=>b.t-a.t).find(l=>l.t<=NOW);
+const oz=ml=>(Math.round(ml/29.57*2)/2);
+function desc(l){
+ if(l.type=='feed')return l.kind=='breast'?`Breast · ${{L:'left',R:'right',B:'both'}[l.side]} · ${l.mins} min`:l.kind=='bottle'?`Bottle · ${l.milk} · ${l.amt} ml`:`Solids${l.note?' · '+l.note:''}`;
+ if(l.type=='diaper')return {wet:'Wet diaper',dirty:'Dirty diaper',both:'Wet + dirty',dry:'Dry — checked'}[l.what]+(l.color&&l.what!='wet'&&l.what!='dry'?' · '+l.color:'');
+ return l.end==null?`Asleep since ${fmt(l.t)}`:`Slept ${dur(l.end-l.t)} · until ${fmt(l.end)}`}
+const ICON={feed:['🍼','var(--feed)'],diaper:['💧','var(--diaper)'],sleep:['🌙','var(--sleep)']};
+
+function render(){
+ const d0=day*1440,d1=d0+1440,inDay=logs.filter(l=>l.t>=d0&&l.t<d1).sort((a,b)=>b.t-a.t);
+ const f=inDay.filter(l=>l.type=='feed'),ml=f.filter(l=>l.kind=='bottle').reduce((a,l)=>a+l.amt,0),br=f.filter(l=>l.kind=='breast').reduce((a,l)=>a+l.mins,0);
+ const wet=inDay.filter(l=>['wet','both'].includes(l.what)).length,dirty=inDay.filter(l=>['dirty','both'].includes(l.what)).length;
+ const sl=inDay.filter(l=>l.type=='sleep').reduce((a,l)=>a+((l.end??NOW)-l.t),0);
+ const lf=last('feed'),ld=last('diaper');
+ const title=day==0?'Today':'Yesterday';
+ let h=`<div class=card><div class=days><button class=ghost onclick="day=-1;render()" ${day==-1?'disabled style="opacity:.3"':''}>‹</button><div style="text-align:center"><div class=h>${title}</div><div class=sub>Born Sat Oct 18, 6:40 AM · day 3</div></div><button class=ghost onclick="day=0;render()" ${day==0?'disabled style="opacity:.3"':''}>›</button></div>
+ <div class=sum style="margin-top:12px"><div><b>${f.length}</b><span>feeds</span></div><div><b>${wet}/${dirty}</b><span>wet / dirty</span></div><div><b>${dur(sl)}</b><span>sleep</span></div><div><b>${ml}<small style="font-size:11px"> ml</small></b><span>bottle${br?' +'+br+' m breast':''}</span></div></div>
+ <div class=sub style="margin-top:10px;font-size:12px">Typical for a newborn: 8–12 feeds and 6+ wet diapers a day from day 5. Not medical advice.</div></div>`;
+ if(day==0){
+  const lastFeedAgo=lf?NOW-lf.t:null,lastDia=ld?NOW-ld.t:null;
+  h+=`<div class=tiles>
+  <button class=tile style="background:var(--feed)" onclick="openSheet('feed')"><span class=ic>🍼</span><b>Feed</b><span>${lf?agoTxt(lastFeedAgo):'—'}<br>${lf?desc(lf).replace('Bottle · ','').split(' · ').slice(0,2).join(' · '):''}</span></button>
+  <button class=tile style="background:var(--diaper)" onclick="openSheet('diaper')"><span class=ic>💧</span><b>Diaper</b><span>${ld?agoTxt(lastDia):'—'}<br>${ld?desc(ld).split(' · ')[0]:''}</span></button>
+  <button class=tile style="background:var(--sleep)" onclick="openSheet('sleep')"><span class=ic>🌙</span><b>${sleeping!=null?'Wake up':'Sleep'}</b><span>${sleeping!=null?'Asleep '+dur(NOW-sleeping):'Awake '+dur(NOW-(last('sleep')?.end??0))}</span></button></div>`;
+  if(lf&&lastFeedAgo>=180)h+=`<div class=warn>⏰ ${dur(lastFeedAgo)} since the last feed. Newborns usually feed every 2–3 h.</div>`}
+ // day strip
+ const pct=t=>((t-d0)/1440*100).toFixed(2);
+ const lane=ty=>`<div class=lane data-ty=${ty} onclick="stripTap(event,'${ty}')">${day==0?`<div class=now style="left:${pct(NOW)}%"></div>`:''}${inDay.filter(l=>l.type==ty).map(l=>ty=='sleep'?`<u style="left:${pct(l.t)}%;width:${(((l.end??NOW)-l.t)/1440*100).toFixed(2)}%;background:var(--sleep)"></u>`:`<i style="left:${pct(l.t)}%;background:${ICON[ty][1]}"></i>`).join('')}</div>`;
+ h+=`<div class=card><p class=label>Day strip · tap an empty spot to add there</p><div class=lblw>🍼 feed</div>${lane('feed')}<div class=lblw>💧 diaper</div>${lane('diaper')}<div class=lblw>🌙 sleep</div>${lane('sleep')}<div class=axis><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>12 AM</span></div></div>`;
+ // timeline with gaps
+ const fs=feeds().filter(l=>l.t>=d0&&l.t<d1);let gaps=[];
+ if(day==0){const lastF=[...fs].pop(),endT=NOW;if(lastF&&endT-lastF.t>=180)gaps.push({a:lastF.t,b:endT,ty:'feed'});}
+ for(let i=1;i<fs.length;i++)if(fs[i].t-fs[i-1].t>=240)gaps.push({a:fs[i-1].t,b:fs[i].t,ty:'feed'});
+ const rows=[...inDay.map(l=>({t:l.end??l.t,l})),...gaps.map(g=>({t:g.b-.5,g}))].sort((a,b)=>b.t-a.t);
+ h+=`<div class=card><p class=label>${title}</p>${rows.map(r=>r.g?
+  `<div class=gap onclick="openSheet('feed',null,${Math.round((r.g.a+r.g.b)/2)})">⚠<b>${dur(r.g.b-r.g.a)} ${r.g.b==NOW?'since the last feed':'between feeds'} — missed one?</b><span>Add ＋</span></div>`:
+  `<div class=tl onclick="openSheet('${r.l.type}',${r.l.id})"><time>${fmt(r.l.t)}</time><div class=dot style="background:${ICON[r.l.type][1]}">${ICON[r.l.type][0]}</div><div class=sp>${desc(r.l)}${r.l.color&&['red','white','black'].includes(r.l.color)?`<div style="color:var(--bad);font-size:12px">Call your pediatrician about this colour</div>`:''}</div></div>`).join('')||'<div class=sub>Nothing yet.</div>'}</div>`;
+ $('main').innerHTML=h}
+function stripTap(e,ty){if(e.target.tagName=='I'||e.target.tagName=='U')return;const r=e.currentTarget.getBoundingClientRect(),t=day*1440+Math.round((e.clientX-r.left)/r.width*1440/5)*5;if(t>NOW)return;openSheet(ty=='sleep'?'sleep':ty,null,t)}
+
+/* ---- sheets ---- */
+function openSheet(type,eid=null,at=null){
+ const e=eid&&logs.find(l=>l.id==eid);
+ const lf=last('feed'),ld=last('diaper');
+ if(e)sheet={type,eid,w:e.t,d:{...e}};
+ else{
+  sheet={type,eid:null,w:at??NOW,d:
+   type=='feed'?{kind:lf?.kind||'breast',side:lf?.kind=='breast'?(lf.side=='L'?'R':'L'):'L',mins:lf?.mins||12,milk:lf?.milk||'formula',amt:lf?.amt||90}
+   :type=='diaper'?{what:'wet',color:'yellow'}
+   :{end:null}};
+  if(type=='sleep'&&sleeping!=null){sheet.d={end:NOW};sheet.w=sleeping;sheet.wake=true;sheet.we=NOW}}
+ if(type=='sleep'&&e&&e.end!=null)sheet.we=e.end;
+ if(type=='sleep'&&!sheet.wake&&sheet.we==null&&sheet.d.end!=null)sheet.we=sheet.d.end;
+ drawSheet();$('sheet').classList.add('open');$('scrim').classList.add('open')}
+function closeSheet(){$('sheet').classList.remove('open');$('scrim').classList.remove('open')}
+function tp(key,label,extra=''){const w=sheet[key];const chips=[['Now',0],['5 min',5],['15 min',15],['30 min',30],['1 h',60]];
+ return `<p class="label sec">${label}</p><div class=chips>${chips.map(([n,d])=>`<button class="${w==NOW-d?'on':''}" onclick="sheet.${key}=${NOW-d};fix('${key}');drawSheet()">${d?n+' ago':n}</button>`).join('')}${extra}</div>
+ <div class=stepper style="justify-content:center;margin:10px 0 0"><button onclick="nd('${key}',-5)">−5</button><button onclick="nd('${key}',-1)">−</button><div class=v style="font-size:24px">${fmt(w)}</div><button onclick="nd('${key}',1)">+</button><button onclick="nd('${key}',5)">+5</button></div><div class=sub style="text-align:center">${agoTxt(NOW-w)}${w<day*1440?'':''}</div>`}
+function nd(k,d){sheet[k]=Math.min(NOW,sheet[k]+d);fix(k);drawSheet()}
+function fix(k){if(sheet.type=='sleep'&&sheet.we!=null&&sheet.we<sheet.w){if(k=='w')sheet.we=sheet.w;else sheet.w=sheet.we}}
+const seg=(k,opts)=>`<div class=opt>${opts.map(([v,l])=>`<button class="${sheet.d[k]==v?'on':''}" onclick="sheet.d.${k}='${v}';drawSheet()">${l}</button>`).join('')}</div>`;
+function stepper(k,step,min,max,unit,fmtv=v=>v){return `<div class=stepper style="justify-content:center"><button onclick="sheet.d.${k}=Math.max(${min},sheet.d.${k}-${step});drawSheet()">−</button><div class=v>${fmtv(sheet.d[k])} <small style="font-size:14px">${unit}</small></div><button onclick="sheet.d.${k}=Math.min(${max},sheet.d.${k}+${step});drawSheet()">＋</button></div>`}
+function drawSheet(){
+ const s=sheet,d=s.d;let b='';const T={feed:'Feed',diaper:'Diaper',sleep:s.wake?'Wake up':'Sleep'}[s.type];
+ if(s.type=='feed'){
+  b=`<p class="label">Type</p>${seg('kind',[['breast','🤱 Breast'],['bottle','🍼 Bottle'],['solid','🥣 Solids']])}`;
+  if(d.kind=='breast')b+=`<p class="label sec">Side${last('feed')?.kind=='breast'?' · last was '+({L:'left',R:'right',B:'both'}[last('feed').side]):''}</p>${seg('side',[['L','Left'],['R','Right'],['B','Both']])}<p class="label sec">How long</p>${stepper('mins',1,1,90,'min')}<div class=chips style="justify-content:center;margin-top:6px">${[5,10,15,20].map(m=>`<button onclick="sheet.d.mins=${m};drawSheet()">${m}</button>`).join('')}<button class=ghost>⏱ Start timer</button></div>`;
+  if(d.kind=='bottle')b+=`<p class="label sec">Contents</p>${seg('milk',[['formula','Formula'],['pumped','Pumped milk']])}<p class="label sec">Amount</p>${stepper('amt',10,10,300,'ml')}<div class=chips style="justify-content:center;margin-top:6px">${[30,60,90,120,150].map(m=>`<button class="${d.amt==m?'on':''}" onclick="sheet.d.amt=${m};drawSheet()">${m}</button>`).join('')}</div><div class=sub style="text-align:center;margin-top:4px">≈ ${oz(d.amt)} oz · unit in Settings</div>`;
+  if(d.kind=='solid')b+=`<p class="label sec">What</p><div class=chips>${['Rice cereal','Puree','Fruit','Other'].map(n=>`<button class="${d.note==n?'on':''}" onclick="sheet.d.note='${n}';drawSheet()">${n}</button>`).join('')}</div>`;
+  b+=tp('w','When');
+ }
+ if(s.type=='diaper'){
+  b=`<p class=label>What</p>${seg('what',[['wet','💧 Wet'],['dirty','💩 Dirty'],['both','Both'],['dry','Dry']])}`;
+  if(d.what=='dirty'||d.what=='both')b+=`<p class="label sec">Colour</p><div class=chips>${[['black','#111','Black / tar'],['green','#4d7c0f','Green'],['yellow','#eab308','Yellow'],['brown','#92400e','Brown'],['red','#dc2626','Red'],['white','#e5e7eb','White / pale']].map(([v,c,n])=>`<button class="${d.color==v?'on':''}" onclick="sheet.d.color='${v}';drawSheet()"><span class=sw style="background:${c}"></span>${n}</button>`).join('')}</div>${['red','white'].includes(d.color)?`<div class="warn red" style="margin-top:8px">Red or pale stool: call your pediatrician today.</div>`:d.color=='black'?`<div class=warn style="margin-top:8px">Black tar-like stool is normal in the first 2–3 days (meconium). Later, ask your pediatrician.</div>`:''}`;
+  b+=tp('w','When');
+ }
+ if(s.type=='sleep'){
+  if(s.wake){b=`<div class=card style="background:#f5f3ff"><b>Asleep since ${fmt(s.w)}</b><div class=sub>${dur(NOW-s.w)} so far</div></div>`+tp('we','Woke up')}
+  else{
+   const still=s.we==null;
+   b=tp('w','Fell asleep')+`<p class="label sec">Woke up</p><div class=opt><button class="${still?'on':''}" onclick="sheet.we=null;drawSheet()">Still asleep</button><button class="${!still?'on':''}" onclick="sheet.we=Math.max(sheet.w,sheet.we??NOW);drawSheet()">Already woke up</button></div>`+(still?'':`<div class=stepper style="justify-content:center;margin-top:10px"><button onclick="nd('we',-5)">−5</button><button onclick="nd('we',-1)">−</button><div class=v style="font-size:24px">${fmt(s.we)}</div><button onclick="nd('we',1)">+</button><button onclick="nd('we',5)">+5</button></div><div class=sub style="text-align:center">Slept ${dur(s.we-s.w)}</div>`)}}
+ const w=s.we!=null&&s.we<s.w;
+ $('sheet').innerHTML=`<div class=grab></div><div class=row><div class=h>${s.eid?'Edit · ':''}${T}</div><span class=sp></span>${s.eid?`<button class=bad onclick=del()>Delete</button>`:''}</div><div style="margin-top:10px">${b}</div>
+ <div class=row style="margin-top:18px"><button class=ghost onclick=closeSheet()>Cancel</button><span class=sp></span><button class=prim style="padding:12px 22px" onclick="save()">${s.eid?'Save':'Save · '+fmt(s.w)}</button></div>`}
+function save(){snap();const s=sheet,d={...s.d};
+ if(s.type=='sleep'){
+  if(s.wake){const l=logs.find(x=>x.type=='sleep'&&x.end==null);l.end=s.we;sleeping=null;toast(`Slept ${dur(s.we-l.t)}`)}
+  else{const end=s.we??null;if(s.eid){Object.assign(logs.find(x=>x.id==s.eid),{t:s.w,end})}else{logs.push(L(s.w,'sleep',{end}));if(end==null)sleeping=s.w}toast(end==null?'Sleep started':'Sleep saved')}
+ }else if(s.eid){Object.assign(logs.find(x=>x.id==s.eid),{...d,t:s.w});toast('Saved')}
+ else{logs.push(L(s.w,s.type,d));toast(`${s.type=='feed'?'Feed':'Diaper'} saved at ${fmt(s.w)}`)}
+ closeSheet();render()}
+function del(){snap();const e=logs.find(l=>l.id==sheet.eid);if(e.type=='sleep'&&e.end==null)sleeping=null;logs=logs.filter(l=>l.id!=sheet.eid);closeSheet();render();toast('Deleted')}
+render();
+</script></body></html>

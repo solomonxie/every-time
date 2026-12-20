@@ -1,0 +1,60 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Baby — time travel mode</title><link rel=stylesheet href=base.css>
+<style>
+.pill{display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:10px 14px;font-weight:600;cursor:pointer}
+.pill.past{background:#fff4e5;color:#92600a;box-shadow:0 0 0 2px #f0c36d}
+.blk{background:#fff;border-radius:18px;padding:14px}.blk .t{display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:10px}
+.q{display:flex;gap:8px;flex-wrap:wrap}.q button{flex:1;min-width:64px;padding:14px 6px;font-size:15px;border-radius:14px}
+.f button{background:#e8effd;color:var(--feed)}.d button{background:#fdf0dc;color:var(--diaper)}.s button{background:#efe9fd;color:var(--sleep)}
+.q button small{display:block;font-weight:500;font-size:11px;opacity:.8}
+</style></head><body>
+<div class=note><h2>C · Time-travel mode</h2><ul>
+<li>One-tap logging: <b>no sheets</b>. Chips carry the type and amount: Left · Right · Bottle 60/90/120 · Wet · Dirty · Both. Chips are your last-used values.</li>
+<li>Top pill <b>Logging at: Now</b>. Tap it, pick a past time once, and the whole page turns amber: <b>Catching up</b>. Every tap is stamped at that time.</li>
+<li>After each log the time steps <b>forward by 10 min</b> (editable) so a run of missed entries is quick. <b>Back to now</b> ends it.</li>
+<li>A gap row in the timeline puts you in catch-up at the gap's middle.</li>
+<li>Undo toast on each log. Tap a row to delete.</li></ul></div>
+<div class=phone>
+ <div class=nav><small>‹ More</small><span>Baby · day 3</span><small>⇪ ⚙</small></div>
+ <div class=scroll id=main></div>
+ <div class=scrim id=scrim onclick=closeSheet()></div><div class=sheet id=sheet></div>
+ <div class=toast id=toast><span id=tt></span><span class=sp></span><button onclick=undo()>Undo</button></div>
+</div>
+<script>
+const NOW=870,$=id=>document.getElementById(id);
+const fmt=m=>{m=((m%1440)+1440)%1440;let h=Math.floor(m/60),mm=m%60,a=h<12?'AM':'PM';h=h%12||12;return h+':'+String(mm).padStart(2,'0')+' '+a};
+const dur=m=>m<60?m+' m':Math.floor(m/60)+' h'+(m%60?' '+m%60+' m':'');
+let id=1,logs=[{t:415,ty:'feed',s:'Right · 14 min'},{t:440,ty:'diaper',s:'Wet'},{t:450,ty:'sleep',s:'Slept 1 h 40 m',end:550},{t:580,ty:'feed',s:'Bottle · 90 ml'},{t:605,ty:'diaper',s:'Dirty'},{t:615,ty:'sleep',s:'Slept 1 h 25 m',end:700}].map(l=>({...l,id:id++}));
+let at=null,step=10,hist=[],sleeping=null,tmr;
+const cur=()=>at??NOW,past=()=>at!=null;
+const COL={feed:'var(--feed)',diaper:'var(--diaper)',sleep:'var(--sleep)'},ICO={feed:'🍼',diaper:'💧',sleep:'🌙'};
+function add(ty,s,extra={}){hist.push(JSON.stringify({logs,at,sleeping}));const t=cur();logs.push({id:id++,t,ty,s,...extra});
+ toast(`${s} · ${fmt(t)}`);if(past())at=Math.min(NOW,at+step);else{}render()}
+function undo(){if(!hist.length)return;({logs,at,sleeping}=JSON.parse(hist.pop()));$('toast').classList.remove('show');render()}
+function toast(t){$('tt').textContent=t;$('toast').classList.add('show');clearTimeout(tmr);tmr=setTimeout(()=>$('toast').classList.remove('show'),4000)}
+function sleepTap(){if(sleeping==null){hist.push(JSON.stringify({logs,at,sleeping}));sleeping=cur();toast('Sleep started '+fmt(sleeping));render()}
+ else{hist.push(JSON.stringify({logs,at,sleeping}));const t=Math.max(sleeping,cur());logs.push({id:id++,t:sleeping,ty:'sleep',s:'Slept '+dur(t-sleeping),end:t});toast('Slept '+dur(t-sleeping));sleeping=null;render()}}
+function render(){
+ const fs=logs.filter(l=>l.ty=='feed').sort((a,b)=>a.t-b.t),lf=fs[fs.length-1];
+ let h=`<div class="pill ${past()?'past':''}" onclick="openSheet()">${past()?'⏪':'🕒'} <span>Logging at: ${past()?fmt(at):'Now'}</span><span class=sp></span><span style="font-weight:500">${past()?dur(NOW-at)+' ago':'change'} ›</span></div>`;
+ if(past())h+=`<div class=warn>Catching up. Each tap is saved at ${fmt(at)}, then moves ${step} min on. <button style="padding:2px 8px;margin-left:6px" onclick="at=null;render()">Back to now</button></div>`;
+ h+=`<div class="blk f"><div class=t>🍼 Feed <span class=sub style="font-weight:500">${lf?'last '+dur(NOW-lf.t)+' ago · '+lf.s:''}</span></div><div class=q>
+  <button onclick="add('feed','Left · 12 min')">Left<small>12 min</small></button><button onclick="add('feed','Right · 12 min')">Right<small>12 min</small></button>
+  <button onclick="add('feed','Bottle · 60 ml')">Bottle<small>60 ml</small></button><button onclick="add('feed','Bottle · 90 ml')">Bottle<small>90 ml</small></button><button onclick="add('feed','Bottle · 120 ml')">Bottle<small>120 ml</small></button><button class=ghost onclick="alert('Opens the full feed sheet: other amounts, pumped vs formula, solids, notes')">More…</button></div></div>
+ <div class="blk d"><div class=t>💧 Diaper</div><div class=q><button onclick="add('diaper','Wet')">💧 Wet</button><button onclick="add('diaper','Dirty · yellow')">💩 Dirty</button><button onclick="add('diaper','Wet + dirty')">Both</button><button class=ghost onclick="alert('Colour, dry check')">More…</button></div></div>
+ <div class="blk s"><div class=t>🌙 Sleep <span class=sub style="font-weight:500">${sleeping!=null?'asleep since '+fmt(sleeping):''}</span></div><div class=q><button onclick="sleepTap()" style="${sleeping!=null?'background:var(--sleep);color:#fff':''}">${sleeping!=null?'☀️ Woke up at '+fmt(cur()):'😴 Fell asleep at '+fmt(cur())}</button></div></div>`;
+ const rows=[...logs].sort((a,b)=>b.t-a.t),gapAfter=[];
+ for(let i=1;i<fs.length;i++)if(fs[i].t-fs[i-1].t>=240)gapAfter.push([fs[i-1].t,fs[i].t]);
+ if(lf&&NOW-lf.t>=180)gapAfter.push([lf.t,NOW]);
+ h+=`<div class=card><p class=label>Today</p>`;
+ const items=[...rows.map(l=>({t:l.end??l.t,l})),...gapAfter.map(g=>({t:g[1]-.5,g}))].sort((a,b)=>b.t-a.t);
+ h+=items.map(x=>x.g?`<div class=gap onclick="at=${Math.round((x.g[0]+x.g[1])/2/5)*5};render()">⚠<b>${dur(x.g[1]-x.g[0])} with no feed — missed one?</b><span>Catch up</span></div>`:`<div class=tl onclick="if(confirm('Delete this entry?')){logs=logs.filter(z=>z.id!=${x.l.id});render()}"><time>${fmt(x.l.t)}</time><div class=dot style="background:${COL[x.l.ty]}">${ICO[x.l.ty]}</div><div class=sp>${x.l.s}</div></div>`).join('');
+ $('main').innerHTML=h+'</div>'}
+function openSheet(){const ch=[['Now',null],['15 min ago',15],['30 min ago',30],['1 h ago',60],['2 h ago',120],['3 h ago',180]];
+ $('sheet').innerHTML=`<div class=grab></div><div class=h>Log at which time?</div><div class=sub style="margin:2px 0 12px">Every tap saves at this time until you go back to now.</div><div class=chips>${ch.map(([n,d])=>`<button onclick="at=${d==null?'null':NOW-d};closeSheet();render()">${n}</button>`).join('')}</div>
+ <div class=stepper style="justify-content:center;margin:14px 0"><button onclick="at=Math.max(0,cur()-5);openSheet();render()">−5</button><div class=v style="font-size:24px">${fmt(cur())}</div><button onclick="at=Math.min(NOW,cur()+5);openSheet();render()">+5</button></div>
+ <div class=row><span class=sub>After each log, move on by</span><span class=sp></span><div class=chips>${[0,5,10,30].map(s=>`<button class="${step==s?'on':''}" onclick="step=${s};openSheet()">${s?s+' min':'stay'}</button>`).join('')}</div></div>
+ <div class=row style="margin-top:16px"><button class=prim style="flex:1" onclick="closeSheet()">Done</button></div>`;
+ $('sheet').classList.add('open');$('scrim').classList.add('open')}
+function closeSheet(){$('sheet').classList.remove('open');$('scrim').classList.remove('open')}
+render();
+</script></body></html>

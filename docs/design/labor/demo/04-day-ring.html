@@ -1,0 +1,53 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Baby — day ring</title><link rel=stylesheet href=base.css>
+<style>.ringw{position:relative;width:330px;height:330px;margin:0 auto}svg{width:100%;height:100%;touch-action:none}
+.ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
+.ctr b{font:700 30px -apple-system,system-ui,sans-serif}.act{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.act button{padding:14px 4px}</style></head><body>
+<div class=note><h2>D · Day ring</h2><ul>
+<li>The day is one <b>24 h ring</b>: purple arcs = sleep, blue ticks = feeds, orange dots = diapers. Red hand = now. Gaps and rhythm are visible at a glance.</li>
+<li><b>Tap anywhere on the ring</b> to set a time marker (snaps to 5 min). Backfilling is pointing at the clock, not picking numbers.</li>
+<li>Then pick what happened: <b>Feed / Diaper / Sleep from here</b>. Sleep takes a second tap for the wake time.</li>
+<li>With no marker, the same buttons log <b>now</b>.</li>
+<li>Centre = time since last feed. Tap a tick to see or delete it.</li></ul></div>
+<div class=phone>
+ <div class=nav><small>‹ More</small><span>Baby · day 3</span><small>⇪ ⚙</small></div>
+ <div class=scroll><div class=card><div class=ringw><svg id=svg viewBox="-165 -165 330 330"></svg><div class=ctr id=ctr></div></div>
+ <div class=axis style="justify-content:center;gap:14px;font-size:11px;margin-top:6px"><span style="color:var(--feed)">▍feed</span><span style="color:var(--diaper)">● diaper</span><span style="color:var(--sleep)">▬ sleep</span></div></div>
+ <div class=card id=panel></div><div class=card id=list></div></div>
+ <div class=toast id=toast><span id=tt></span><span class=sp></span><button onclick=undo()>Undo</button></div>
+</div>
+<script>
+const NOW=870,$=id=>document.getElementById(id),R=118;
+const fmt=m=>{m=((m%1440)+1440)%1440;let h=Math.floor(m/60),mm=m%60,a=h<12?'AM':'PM';h=h%12||12;return h+':'+String(mm).padStart(2,'0')+' '+a};
+const dur=m=>m<60?m+' m':Math.floor(m/60)+' h'+(m%60?' '+m%60+' m':'');
+let id=1,logs=[{t:415,ty:'feed',s:'Right · 14 min'},{t:440,ty:'diaper',s:'Wet'},{t:450,ty:'sleep',end:550,s:'Slept 1 h 40 m'},{t:580,ty:'feed',s:'Bottle · 90 ml'},{t:605,ty:'diaper',s:'Dirty'},{t:615,ty:'sleep',end:700,s:'Slept 1 h 25 m'},{t:120,ty:'feed',s:'Bottle · 70 ml'},{t:360,ty:'feed',s:'Left · 12 min'},{t:30,ty:'sleep',end:340,s:'Slept 5 h 10 m'}].map(l=>({...l,id:id++}));
+let mark=null,sleepFrom=null,hist=[],tmr;
+const ang=m=>(m/1440)*2*Math.PI-Math.PI/2,pt=(m,r)=>[Math.cos(ang(m))*r,Math.sin(ang(m))*r];
+function arc(a,b,r){const [x1,y1]=pt(a,r),[x2,y2]=pt(b,r);return `M${x1} ${y1} A${r} ${r} 0 ${b-a>720?1:0} 1 ${x2} ${y2}`}
+function drawRing(){let s=`<circle r=${R} fill=none stroke=#eef0f4 stroke-width=26 />`;
+ for(let h=0;h<24;h+=6){const [x,y]=pt(h*60,R+26);s+=`<text x=${x} y=${y+4} font-size=11 fill=#6b7280 text-anchor=middle>${h==0?'12a':h==12?'12p':h<12?h+'a':h-12+'p'}</text>`}
+ for(const l of logs.filter(l=>l.ty=='sleep'))s+=`<path d="${arc(l.t,l.end??NOW,R)}" fill=none stroke="#7c3aed" stroke-width=22 opacity=.85 />`;
+ for(const l of logs.filter(l=>l.ty=='feed')){const [a,b]=pt(l.t,R-14),[c,d]=pt(l.t,R+14);s+=`<line x1=${a} y1=${b} x2=${c} y2=${d} stroke="#2563eb" stroke-width=4 stroke-linecap=round />`}
+ for(const l of logs.filter(l=>l.ty=='diaper')){const [x,y]=pt(l.t,R+34);s+=`<circle cx=${x} cy=${y} r=4 fill="#d97706" />`}
+ const [nx,ny]=pt(NOW,R+18),[mx,my]=pt(NOW,R-18);s+=`<line x1=${mx} y1=${my} x2=${nx} y2=${ny} stroke="#dc2626" stroke-width=3 />`;
+ if(mark!=null){const [a,b]=pt(mark,R-22),[c,d]=pt(mark,R+22);s+=`<line x1=${a} y1=${b} x2=${c} y2=${d} stroke="#111" stroke-width=3 stroke-dasharray="3 3" /><circle cx=${c} cy=${d} r=6 fill="#111" />`}
+ $('svg').innerHTML=s+`<circle r=${R+50} fill=transparent id=hit />`}
+$('svg').addEventListener('click',e=>{const r=$('svg').getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
+ if(Math.hypot(x,y)<40)return;let a=Math.atan2(y,x)+Math.PI/2;if(a<0)a+=2*Math.PI;let m=Math.round(a/(2*Math.PI)*1440/5)*5;if(m>NOW)m=NOW;
+ if(sleepFrom!=null){endSleep(m);return}mark=m;render()});
+function save(){hist.push(JSON.stringify({logs,mark,sleepFrom}))}
+function undo(){if(!hist.length)return;({logs,mark,sleepFrom}=JSON.parse(hist.pop()));$('toast').classList.remove('show');render()}
+function toast(t){$('tt').textContent=t;$('toast').classList.add('show');clearTimeout(tmr);tmr=setTimeout(()=>$('toast').classList.remove('show'),4000)}
+function put(ty,s){save();const t=mark??NOW;logs.push({id:id++,t,ty,s});toast(`${s} · ${fmt(t)}`);mark=null;render()}
+function startSleep(){sleepFrom=mark??NOW;mark=null;render()}
+function endSleep(m){const a=sleepFrom;if(m<a){alert('Wake time must be after '+fmt(a));return}save();logs.push({id:id++,t:a,ty:'sleep',end:m,s:'Slept '+dur(m-a)});toast('Slept '+dur(m-a));sleepFrom=null;mark=null;render()}
+function render(){drawRing();
+ const lf=logs.filter(l=>l.ty=='feed'&&l.t<=NOW).sort((a,b)=>b.t-a.t)[0];
+ $('ctr').innerHTML=sleepFrom!=null?`<span class=sub>Asleep since</span><b>${fmt(sleepFrom)}</b><span class=sub>tap the ring for wake time,<br>or <u style="pointer-events:auto" onclick="endSleep(NOW)">still asleep</u></span>`:mark!=null?`<span class=sub>Marker</span><b>${fmt(mark)}</b><span class=sub>${dur(NOW-mark)} ago</span>`:`<span class=sub>Since last feed</span><b>${lf?dur(NOW-lf.t):'—'}</b><span class=sub>${lf?lf.s:''}</span>`;
+ $('panel').innerHTML=`<p class=label>${mark!=null?'Add at '+fmt(mark):'Add now'}</p><div class=act><button class=on style="background:var(--feed)" onclick="feedMenu()">🍼<br>Feed</button><button class=on style="background:var(--diaper)" onclick="diaperMenu()">💧<br>Diaper</button><button class=on style="background:var(--sleep)" onclick="startSleep()">🌙<br>Sleep${mark!=null?' from here':''}</button></div>
+ <div id=sub style="margin-top:10px"></div>${mark!=null?`<div class=row style="margin-top:10px"><button class=ghost onclick="mark=null;render()">Clear marker</button><span class=sp></span><div class=stepper style="gap:6px"><button style="width:36px;height:36px;font-size:15px" onclick="mark=Math.max(0,mark-5);render()">−5</button><button style="width:36px;height:36px;font-size:15px" onclick="mark=Math.min(NOW,mark+5);render()">+5</button></div></div>`:'<div class=sub style="margin-top:8px;text-align:center">Tap the ring to log something that already happened.</div>'}`;
+ $('list').innerHTML=`<p class=label>Today</p>`+[...logs].sort((a,b)=>b.t-a.t).map(l=>`<div class=tl><time>${fmt(l.t)}</time><div class=dot style="background:var(--${l.ty=='feed'?'feed':l.ty})">${{feed:'🍼',diaper:'💧',sleep:'🌙'}[l.ty]}</div><div class=sp>${l.s}</div><button class=ghost style="padding:2px 10px" onclick="save();logs=logs.filter(z=>z.id!=${l.id});render()">✕</button></div>`).join('')}
+function feedMenu(){const o=[['Left · 12 min'],['Right · 12 min'],['Bottle · 60 ml'],['Bottle · 90 ml'],['Bottle · 120 ml']];
+ $('sub').innerHTML=`<div class=chips>${o.map(([s])=>`<button onclick="put('feed','${s}')">${s}</button>`).join('')}</div>`}
+function diaperMenu(){$('sub').innerHTML=`<div class=chips>${['Wet','Dirty','Wet + dirty','Dry'].map(s=>`<button onclick="put('diaper','${s}')">${s}</button>`).join('')}</div>`}
+render();
+</script></body></html>

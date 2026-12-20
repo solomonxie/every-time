@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><script src=c.js></script></head><body><div class=ph id=a></div><div class=ph id=b></div><div class=ph id=c></div><script>
+const cap=(t,s)=>'<div style="margin:0 0 8px"><b style="font-size:14px">'+t+'</b><div class=mut style="font-size:12px">'+s+'</div></div>';
+const tg=(on)=>'<span style="display:inline-block;width:40px;height:24px;border-radius:99px;background:'+(on?'#16a34a':'#d1d5db')+';position:relative"><span style="position:absolute;top:2px;'+(on?'right':'left')+':2px;width:20px;height:20px;border-radius:50%;background:#fff"></span></span>';
+const al=(n,sub,on,next)=>'<div class="row sp" style="padding:12px 0;border-bottom:1px solid #eee"><span><b style="font-size:15px">'+n+'</b><div class=mut style="font-size:12px;margin-top:2px">'+sub+'</div></span><span style="text-align:right"><div style="font-size:13px;font-weight:600;margin-bottom:4px">'+next+'</div>'+tg(on)+'</span></div>';
+const list=()=>'<div class=card style="padding:0 14px">'
++al('Feed','Every 3 h after the last feed',1,'5:40p')+al('Diaper','Every 3 h after the last diaper',1,'4:15p')+al('Amoxicillin 500 mg','8:00a · 12:00p · 4:00p · 8:00p',1,'4:00p')+al('Ibuprofen 400 mg','Every 6 h after the last one',1,'6:10p')+al('Iron tablet','Daily 9:00a',0,'Off')+'</div>';
+const form=()=>'<div class=card style="padding:4px 14px;margin-top:10px"><div class="row sp" style="padding:10px 0;border-bottom:1px solid #eee"><span>Name</span><b>Amoxicillin 500 mg</b></div><div class="row sp" style="padding:10px 0;border-bottom:1px solid #eee"><span>Repeat</span><b>Daily times ›</b></div><div class="row sp" style="padding:10px 0"><span>Alarm</span>'+tg(1)+'</div></div><div class=mut style="font-size:12px;margin:6px 4px">Repeat: Every N h · Daily times · After last one. Nothing else to set.</div>';
+
+a.innerHTML=bar('Tools')+cap('A · Tool in the Timers group','Alarms is its own tool next to Countdown and Stopwatch. Full list, add, edit.')
++'<div class=lbl style="margin:8px 0 6px">TIMERS</div><div class=card style="padding:0 14px"><div class="row sp" style="padding:12px 0;border-bottom:1px solid #eee"><span>⏱ Stopwatch</span><span class=mut>›</span></div><div class="row sp" style="padding:12px 0;border-bottom:1px solid #eee"><span>⏳ Countdown</span><span class=mut>›</span></div><div class="row sp" style="padding:12px 0;border-bottom:1px solid #eee;background:#eff6ff;margin:0 -14px;padding-left:14px;padding-right:14px"><span><b>🔔 Alarms</b></span><span class=mut>5 · next 4:00p ›</span></div><div class="row sp" style="padding:12px 0"><span>👶 Baby</span><span class=mut>›</span></div></div>'
++'<div class=mut style="font-size:12px;margin-top:10px">Baby, Sleep and any other tool never show alarm settings. They only create or move alarms.</div>';
+
+b.innerHTML=bar('Alarms','＋')+cap('A2 · The Alarms page (opened from A, B or C)','One flat list. Each row: name, repeat, next time, on/off.')+'<h1 style="margin:2px 0 10px">Alarms</h1>'+list()+'<div class=mut style="font-size:12px;margin:8px 4px">Feed and diaper restart after you log one in Baby. Tap a row to edit.</div>';
+
+c.innerHTML=bar('Home','⚙')+cap('B · Home screen card','No page in Tools. A card on the home screen shows what rings next. Tap to open the same list.')
++'<h1 style="margin:2px 0 10px">Every Time</h1><div class=card style="padding:12px 14px;margin-bottom:10px;background:#fff7ed"><div class="row sp"><b>🔔 Next alarms</b><span style="color:#2563eb;font-size:13px;font-weight:600">All ›</span></div>'
++'<div class="row sp" style="padding:8px 0 0"><span>Diaper</span><b>4:15p</b></div><div class="row sp" style="padding:4px 0 0"><span>Amoxicillin</span><b>4:00p</b></div><div class="row sp" style="padding:4px 0 0"><span>Feed</span><b>5:40p</b></div></div>'
++'<div class=card style="padding:12px 14px;margin-bottom:10px"><b>🌙 Sleep time</b><div class=mut style="font-size:12px">Bed 11:00p</div></div><div class=card style="padding:12px 14px"><b>👶 Baby</b><div class=mut style="font-size:12px">Day 3</div></div>';
+
+</script></body></html>

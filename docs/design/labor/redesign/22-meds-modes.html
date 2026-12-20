@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><script src=c.js></script></head><body><div class=ph id=a></div><div class=ph id=b></div><div class=ph id=c></div><script>
+const cap=(t,s)=>'<div style="margin:0 0 8px"><b style="font-size:14px">'+t+'</b><div class=mut style="font-size:12px">'+s+'</div></div>';
+const pill=(t,c)=>'<span style="font-size:11px;font-weight:700;color:#fff;background:'+c+';border-radius:99px;padding:2px 8px">'+t+'</span>';
+const dose=(t,st)=>{const m={done:['#16a34a','✓'],due:['#f97316','●'],next:['#e5e7eb','○'],miss:['#e11d48','!']}[st];return '<span style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;margin-right:8px"><span class=dot style="background:'+m[0]+';color:'+(st=='next'?'#555':'#fff')+';width:30px;height:30px;font-size:13px">'+m[1]+'</span><span style="font-size:11px" class=mut>'+t+'</span></span>'};
+const med=(n,mode,doses,sub,extra='')=>'<div class=card style="padding:12px;margin-bottom:10px"><div class="row sp"><b style="font-size:15px">'+n+'</b>'+mode+'</div><div class=mut style="font-size:12px;margin:2px 0 8px">'+sub+'</div><div>'+doses+'</div>'+extra+'</div>';
+
+a.innerHTML=bar('Day 3')+cap('A · Today\'s meds, one card each','Each med shows its repeat mode and its doses today. Tap a dose to take it now or at another time.')+tabsBar(1)
++med('Ibuprofen 400 mg',pill('Every 6 h','#f97316'),dose('6a','done')+dose('12p','done')+dose('6p','due')+dose('12a','next'),'Last 12:10p · next ~6:10p · max 4 a day')
++med('Amoxicillin 500 mg',pill('4× a day · 7 days','#2563eb'),dose('8a','done')+dose('12p','done')+dose('4p','miss')+dose('8p','next'),'Day 3 of 7 · 4:00p was missed','<div class=btn style="margin-top:10px;background:#fee2e2;color:#b91c1c">Took 4:00p dose now</div>')
++med('Iron tablet',pill('Daily','#0d9488'),dose('9a','done'),'Once a day at 9:00a · 11 days left')
++med('Paracetamol 1 g',pill('When needed','#7c3aed'),'','Last 7:40a · safe again from 1:40p · 3 left today');
+
+b.innerHTML=bar('New med')+cap('B · Repeat modes','Pick how the med repeats. Fields change with the mode.')+'<div class=field><span>Name</span><b>Amoxicillin</b></div><div class=field><span>Dose</span><b>500 mg</b></div><div class=lbl style="margin:10px 0 6px">Repeat</div><div class=tabs style="font-size:12px"><span>Every N h</span><span class=on>Set times</span><span>As needed</span><span>Weekly</span></div>'
++'<div class=card style="padding:10px 12px;margin-top:10px"><div class=lbl style="margin-bottom:6px">Times per day</div>'+['8:00a','12:00p','4:00p','8:00p'].map(t=>'<div class="row sp" style="padding:6px 0;border-bottom:1px solid #eee"><span>Dose</span><b>'+t+'</b></div>').join('')+'<div style="color:#2563eb;font-weight:600;font-size:13px;margin-top:8px">+ Add a time</div></div>'
++'<div class=field style="margin-top:10px"><span>Course</span><b>7 days · ends Dec 22</b></div><div class=field><span>Ring an alarm</span><b>On · at each time</b></div>'
++'<div class=card style="padding:10px 12px;margin-top:10px;background:#eff6ff"><b style="font-size:13px">Other modes</b><div class=mut style="font-size:12px;margin-top:3px">Every N h: gap after each dose, max per day · As needed: minimum gap, max per day, no alarm · Weekly: pick weekdays and a time</div></div><div class=btn style="margin-top:14px">Save</div>';
+
+c.innerHTML=bar('Smart')+cap('C · Smart from history','The app learns the real rhythm and suggests, but never blocks a dose.')+tabsBar(1)
++'<div class=card style="padding:12px;margin-bottom:10px;background:#fff7ed"><b style="font-size:14px">Ibuprofen · you take it every 6 h 20 m</b><div class=mut style="font-size:12px;margin:3px 0 8px">From your last 6 doses. Next alarm 6:30p instead of 6:00p?</div><span class="chip on">Use 6 h 20 m</span><span class=chip>Keep 6 h</span></div>'
++'<div class=card style="padding:12px;margin-bottom:10px"><b style="font-size:14px">Too early?</b><div class=mut style="font-size:12px;margin:3px 0 8px">Paracetamol was 3 h ago. Usual gap is 6 h. Taking it now is allowed; the note says "early".</div><div class=btn style="background:#eee;color:#111">Take anyway</div></div>'
++'<div class=card style="padding:12px;margin-bottom:10px"><b style="font-size:14px">Antibiotic: late doses move the rest</b><div class=mut style="font-size:12px;margin:3px 0 8px">4:00p dose taken at 5:10p. Move 8:00p to 9:10p to keep a 4 h gap?</div><span class="chip on">Shift the rest</span><span class=chip>Keep times</span></div>'
++'<div class=card style="padding:12px"><b style="font-size:14px">Running low</b><div class=mut style="font-size:12px;margin-top:3px">Amoxicillin: 5 doses left. Course ends Dec 22.</div></div>';
+</script></body></html>

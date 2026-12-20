@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><script src=c.js></script></head><body><div class=ph id=a></div><div class=ph id=b></div><div class=ph id=c></div><script>
+const cap=(t,s)=>'<div style="margin:0 0 8px"><b style="font-size:14px">'+t+'</b><div class=mut style="font-size:12px">'+s+'</div></div>';
+const pill=(t,c)=>'<span style="font-size:11px;font-weight:700;color:#fff;background:'+c+';border-radius:99px;padding:2px 8px">'+t+'</span>';
+const ltabs=(on)=>'<div class=tabs>'+['Labor','Baby','Mom','All'].map((x,i)=>'<span class="'+(i==on?'on':'')+'">'+x+'</span>').join('')+'</div>';
+const title=(t,bell)=>'<div class="row sp" style="margin:2px 0 8px"><h1 style="margin:0">'+t+'</h1><span style="position:relative;font-size:22px">🔔'+(bell?'<span style="position:absolute;top:-4px;right:-8px;background:#e11d48;color:#fff;font-size:10px;font-weight:700;border-radius:99px;padding:1px 5px">'+bell+'</span>':'')+'</span></div>';
+const sch=(ic,n,p,sub,next,late)=>'<div class=card style="padding:12px;margin-bottom:10px'+(late?';background:#fff7ed':'')+'"><div class="row sp"><b style="font-size:15px">'+ic+' '+n+'</b>'+p+'</div><div class=mut style="font-size:12px;margin:3px 0 6px">'+sub+'</div><div class="row sp"><span style="font-size:13px"><b>'+next+'</b></span><span class=btn style="padding:6px 14px;font-size:13px;width:auto;display:inline-block">Done</span></div></div>';
+
+a.innerHTML=bar('Mom')+cap('A · Bell in the header, on every tab','Bell shows how many schedules are due. A strip under the tabs shows the next one. Tap either to open Schedules.')+title('Mom',2)+ltabs(2)
++'<div class=card style="padding:10px 12px;margin-bottom:10px;background:#fff7ed"><div class="row sp"><span style="font-size:13px"><b>💊 Amoxicillin</b> · due now</span><span style="color:#2563eb;font-weight:600;font-size:13px">Done</span></div><div class=mut style="font-size:11px;margin-top:2px">Next: Ibuprofen 6:10p · 3 more today</div></div>'
++'<div class=mut style="font-size:13px">History, tiles and the rest of the Mom tab stay as they are. Medicines no longer live here.</div>';
+
+b.innerHTML=bar('Schedules','Done')+cap('B · Schedules sheet','One list for everything that repeats. Each has its own alarm. Add is always at the top.')
++'<div class="row sp" style="margin:6px 0 10px"><b style="font-size:20px">Schedules</b><span style="color:#2563eb;font-weight:600">＋ New</span></div>'
++sch('💊','Amoxicillin 500 mg',pill('4× a day · 7 days','#2563eb')+'','Day 3 of 7 · 🔔 Alarm on','Due now · 4:00p',true)
++sch('💊','Ibuprofen 400 mg',pill('Every 6 h','#f97316'),'Last 12:10p · max 4 a day · 🔔 Alarm on','Next 6:10p')
++sch('💊','Iron tablet',pill('Daily','#0d9488'),'9:00a · 11 days left · 🔔 Alarm on','Tomorrow 9:00a')
++sch('💊','Paracetamol 1 g',pill('When needed','#7c3aed'),'Safe again from 1:40p · no alarm','Take when needed')
++'<div class=mut style="font-size:12px;text-align:center;margin-top:6px">Baby feed and diaper alarms keep their own settings on the Baby tab.</div>';
+
+c.innerHTML=bar('New schedule','Save')+cap('C · New schedule','Starts with a type. Only Medicine for now; the rest of the form is the same for any type.')
++'<div class=lbl style="margin:6px 0">Type</div><div class=tabs style="font-size:12px"><span class=on>💊 Medicine</span><span style="opacity:.4">Vitamin</span><span style="opacity:.4">Custom</span></div>'
++'<div class=field style="margin-top:10px"><span>Name</span><b>Amoxicillin</b></div><div class=field><span>Dose</span><b>500 mg</b></div>'
++'<div class=lbl style="margin:10px 0 6px">Repeat</div><div class=tabs style="font-size:12px"><span>Every N h</span><span class=on>Set times</span><span>As needed</span><span>Weekly</span></div>'
++'<div class=card style="padding:10px 12px;margin-top:10px">'+['8:00a','12:00p','4:00p','8:00p'].map(t=>'<div class="row sp" style="padding:6px 0;border-bottom:1px solid #eee"><span>Time</span><b>'+t+'</b></div>').join('')+'<div style="color:#2563eb;font-weight:600;font-size:13px;margin-top:8px">+ Add a time</div></div>'
++'<div class=field style="margin-top:10px"><span>Course</span><b>7 days</b></div><div class=field><span>Alarm</span><b>On</b></div><div class=btn style="margin-top:14px">Save</div>';
+</script></body></html>

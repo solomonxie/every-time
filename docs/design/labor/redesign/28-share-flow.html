@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><script src=c.js></script></head><body><div class=ph id=a></div><div class=ph id=b></div><div class=ph id=c></div><script>
+const cap=(t,s)=>'<div style="margin:0 0 8px"><b style="font-size:14px">'+t+'</b><div class=mut style="font-size:12px">'+s+'</div></div>';
+const tg=(on)=>'<span style="display:inline-block;width:40px;height:24px;border-radius:99px;background:'+(on?'#16a34a':'#d1d5db')+';position:relative"><span style="position:absolute;top:2px;'+(on?'right':'left')+':2px;width:20px;height:20px;border-radius:50%;background:#fff"></span></span>';
+const rw=(l,v)=>'<div class="row sp" style="padding:10px 0;border-bottom:1px solid #eee"><span>'+l+'</span>'+v+'</div>';
+const btn=(t,c)=>'<div class=btn style="margin-top:12px;'+(c||'')+'">'+t+'</div>';
+const warn=(t)=>'<div class=card style="padding:12px;background:#fff7ed;margin:10px 0"><b style="font-size:13px">⚠️ '+t[0]+'</b><div class=mut style="font-size:12px;margin-top:3px">'+t[1]+'</div></div>';
+
+a.innerHTML=bar('Share','Done')+cap('A · Share this feature only','Opened from Settings → Shared features → Baby. Scope is one feature, shown in plain words. Nothing else in the app is shared.')
++'<h1 style="margin:2px 0 8px">Share Baby</h1><div class=card style="padding:12px 14px;margin-bottom:10px"><b style="font-size:13px">What your partner sees</b><div class=mut style="font-size:12px;margin-top:4px">Feeds, diapers, sleep, mom log, contractions and the alarms on this page.</div><b style="font-size:13px;display:block;margin-top:8px">What stays private</b><div class=mut style="font-size:12px;margin-top:4px">World clocks, Sleep time, Weather and every other tool.</div></div>'
++'<div class=card style="padding:4px 14px">'+rw('iCloud backup','<b style="color:#16a34a">On ✓</b>')+rw('Christine','<span class=mut>Can edit · joined</span>')+'<div style="padding:10px 0;color:#2563eb;font-weight:600">＋ Invite someone</div></div>'
++'<div class=mut style="font-size:12px;margin:8px 4px">Both of you need an iPhone with iCloud. Either of you can log; only you can stop sharing.</div>';
+
+b.innerHTML=bar('Share','Done')+cap('B · Backup is off: sharing is blocked','Invite is disabled until iCloud backup is on, because each partner\'s backup is the safety net.')
++'<h1 style="margin:2px 0 8px">Share Baby</h1>'+warn(['Turn on iCloud backup first','Sharing keeps a backup copy on each phone, so the log survives if one phone is lost or the app is deleted.'])
++'<div class=card style="padding:4px 14px">'+rw('iCloud backup','<span>'+tg(0)+'</span>')+'<div style="padding:10px 0;color:#9ca3af;font-weight:600">＋ Invite someone</div></div>'+btn('Turn on iCloud backup')
++'<div class=mut style="font-size:12px;margin:8px 4px;text-align:center">Takes you to Settings → iCloud backup</div>';
+
+c.innerHTML=bar('Invite','Cancel')+cap('C · Partner receives and accepts','Link opens the app. It says exactly what will be shared, and asks the partner to turn on their backup too.')
++'<h1 style="margin:2px 0 8px">Join "Christine labor"?</h1><div class=card style="padding:12px 14px;margin-bottom:10px"><div class=mut style="font-size:13px">Solomon invites you to log Baby together: feeds, diapers, sleep, mom log and alarms.</div><div class=mut style="font-size:12px;margin-top:6px">Your other app data stays yours and is never shared.</div></div>'
++'<div class=card style="padding:4px 14px">'+rw('Your name on entries','<b>Christine ›</b>')+rw('iCloud backup','<span>'+tg(1)+'</span>')+'</div>'+btn('Join')+btn('Not now','background:#eee;color:#111');
+</script></body></html>

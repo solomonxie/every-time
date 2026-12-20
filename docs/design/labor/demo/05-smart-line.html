@@ -1,0 +1,60 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Baby — type it</title><link rel=stylesheet href=base.css>
+<style>.bar{position:absolute;left:0;right:0;bottom:0;background:#fff;padding:10px 12px 26px;border-top:1px solid var(--line);z-index:3}
+.bar input{flex:1;border:0;background:#eef0f4;border-radius:20px;padding:11px 14px;font:inherit;outline:none}
+.prev{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.prev span{background:var(--accbg);color:var(--acc);border-radius:10px;padding:5px 9px;font-weight:600;font-size:13px}
+.sug{display:flex;gap:6px;overflow:auto;margin-bottom:8px}.sug button{white-space:nowrap;padding:7px 11px;background:#eef0f4;color:#111;font-weight:500;font-size:13px}
+.scroll{padding-bottom:150px}</style></head><body>
+<div class=note><h2>E · Type it (or tap a suggestion)</h2><ul>
+<li>One line at the bottom, like a message. Type <code>bottle 90 at 3pm</code>, <code>left 12m 20 min ago</code>, <code>wet</code>, <code>slept 1h 45 min ago</code>.</li>
+<li>A live <b>preview</b> shows what it understood (type · amount · time) before you send. Unclear → it asks, never guesses silently.</li>
+<li><b>Suggestions</b> above the keyboard come from history: next breast side, usual bottle size, "Wet", "Dirty". One tap fills the line.</li>
+<li>Time words: <code>now</code> (default), <code>20 min ago</code>, <code>1h ago</code>, <code>at 3pm</code>, <code>3:15</code>. Several entries in one line are split on <code>,</code>: <code>wet 2pm, bottle 90 2:05pm</code>.</li>
+<li>Voice dictation works the same way: say it, check the preview, send.</li></ul></div>
+<div class=phone>
+ <div class=nav><small>‹ More</small><span>Baby · day 3</span><small>⇪ ⚙</small></div>
+ <div class=scroll id=main></div>
+ <div class=bar><div class=prev id=prev></div><div class=sug id=sug></div><div class=row><input id=in placeholder="bottle 90, left 12m, wet, slept 1h ago…" oninput=parse() onkeydown="if(event.key=='Enter')send()"><button class=prim style="border-radius:50%;width:40px;height:40px;padding:0" onclick=send()>↑</button></div></div>
+ <div class=toast id=toast style="bottom:110px"><span id=tt></span><span class=sp></span><button onclick=undo()>Undo</button></div>
+</div>
+<script>
+const NOW=870,$=id=>document.getElementById(id);
+const fmt=m=>{m=((m%1440)+1440)%1440;let h=Math.floor(m/60),mm=m%60,a=h<12?'AM':'PM';h=h%12||12;return h+':'+String(mm).padStart(2,'0')+' '+a};
+const dur=m=>m<60?m+' m':Math.floor(m/60)+' h'+(m%60?' '+m%60+' m':'');
+let id=1,logs=[{t:415,ty:'feed',s:'Right · 14 min'},{t:440,ty:'diaper',s:'Wet'},{t:450,ty:'sleep',end:550,s:'Slept 1 h 40 m'},{t:580,ty:'feed',s:'Bottle · 90 ml'},{t:605,ty:'diaper',s:'Dirty'}].map(l=>({...l,id:id++}));
+let hist=[],tmr,parsed=[];
+const ICO={feed:'🍼',diaper:'💧',sleep:'🌙'},COL={feed:'var(--feed)',diaper:'var(--diaper)',sleep:'var(--sleep)'};
+function timeOf(s){let m;
+ if(m=s.match(/(\d+)\s*h(?:ours?|r)?\s*(?:(\d+)\s*m(?:in)?)?\s*ago/))return NOW-(+m[1]*60+(+m[2]||0));
+ if(m=s.match(/(\d+)\s*m(?:in(?:utes?)?)?\s*ago/))return NOW-+m[1];
+ if(/an hour ago/.test(s))return NOW-60;
+ if(m=s.match(/(?:at\s*)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/)){let h=+m[1]%12+(m[3]=='pm'?12:0);return h*60+(+m[2]||0)}
+ if(m=s.match(/\bat\s*(\d{1,2}):(\d{2})\b/))return +m[1]*60+ +m[2];return null}
+function parseOne(raw){const s=raw.toLowerCase().trim();if(!s)return null;let t=timeOf(s),it={t:t??NOW,timed:t!=null,warn:''};
+ const body=s.replace(/(\d+\s*h(?:ours?|r)?\s*(?:\d+\s*m(?:in)?)?\s*ago|\d+\s*m(?:in(?:utes?)?)?\s*ago|an hour ago|at\s*\d{1,2}(:\d{2})?\s*(am|pm)?|\d{1,2}(:\d{2})?\s*(am|pm))/g,' ');
+ const num=(body.match(/(\d+)\s*(ml|oz)?/)||[]);let amt=num[1]?+num[1]:null,unit=num[2];
+ if(/bottle|formula|pumped|milk/.test(body)){const milk=/pump/.test(body)?'pumped':'formula';if(unit=='oz')amt=Math.round(amt*29.57/5)*5;
+  Object.assign(it,{ty:'feed',s:`Bottle · ${milk} · ${amt||90} ml`,guess:!amt})}
+ else if(/\b(left|right|l|r|breast|both)\b/.test(body)){const side=/\b(left|l)\b/.test(body)?'Left':/\b(right|r)\b/.test(body)?'Right':'Both';const mins=num[1]&&!unit?+num[1]:12;Object.assign(it,{ty:'feed',s:`${side} · ${mins} min`,guess:!num[1]})}
+ else if(/both|wet.*(dirty|poop)|(dirty|poop).*wet/.test(body))Object.assign(it,{ty:'diaper',s:'Wet + dirty'});
+ else if(/dirty|poop|poo|stool/.test(body))Object.assign(it,{ty:'diaper',s:'Dirty'});
+ else if(/wet|pee/.test(body))Object.assign(it,{ty:'diaper',s:'Wet'});
+ else if(/slept|sleep|nap/.test(body)){const d=body.match(/(\d+)\s*h(?:ours?|r)?\s*(\d+)?/)||body.match(/()(\d+)\s*m/);
+  const len=d?(d[1]?+d[1]*60:0)+(+d[2]||0):null;
+  if(/slept/.test(body)&&len){it.ty='sleep';it.end=it.t;it.t=it.t-len;it.s='Slept '+dur(len);it.timed=true}else Object.assign(it,{ty:'sleep',s:'Fell asleep',end:null})}
+ else return {bad:raw};
+ if(it.t>NOW)it.warn='in the future';return it}
+function parse(){const v=$('in').value;parsed=v.split(',').map(parseOne).filter(Boolean);
+ $('prev').innerHTML=parsed.map(p=>p.bad?`<span style="background:#fde8e8;color:var(--bad)">? "${p.bad.trim()}" — try bottle, left, wet, dirty, sleep</span>`:`<span style="${p.warn?'background:#fde8e8;color:var(--bad)':''}">${ICO[p.ty]} ${p.s} · ${p.timed?fmt(p.t):'now'}${p.guess?' (usual)':''}${p.warn?' ⚠ '+p.warn:''}</span>`).join('');
+ sugg()}
+function sugg(){const lastBr=[...logs].reverse().find(l=>l.ty=='feed'&&/Left|Right/.test(l.s));const next=lastBr&&/Right/.test(lastBr.s)?'left 12m':'right 12m';
+ const base=[next,'bottle 90','wet','dirty','slept 1h ago','bottle 90 30 min ago','wet 1h ago'];
+ $('sug').innerHTML=base.map(b=>`<button onclick="$('in').value='${b}';parse();$('in').focus()">${b}</button>`).join('')}
+function send(){const ok=parsed.filter(p=>!p.bad&&!p.warn);if(!ok.length||parsed.some(p=>p.bad||p.warn))return;
+ hist.push(JSON.stringify(logs));ok.forEach(p=>logs.push({id:id++,t:p.t,ty:p.ty,s:p.s,end:p.end}));$('in').value='';parsed=[];toast(ok.length+' saved');parse();render()}
+function undo(){if(!hist.length)return;logs=JSON.parse(hist.pop());$('toast').classList.remove('show');render()}
+function toast(t){$('tt').textContent=t;$('toast').classList.add('show');clearTimeout(tmr);tmr=setTimeout(()=>$('toast').classList.remove('show'),4000)}
+function render(){const lf=logs.filter(l=>l.ty=='feed').sort((a,b)=>b.t-a.t)[0];
+ $('main').innerHTML=`<div class=card><div class=row><div><div class=h>${lf?dur(NOW-lf.t)+' since last feed':'No feeds yet'}</div><div class=sub>${lf?lf.s+' · '+fmt(lf.t):''}</div></div></div><div class=sub style="margin-top:8px">Today: ${logs.filter(l=>l.ty=='feed').length} feeds · ${logs.filter(l=>/Wet/.test(l.s)).length} wet · ${logs.filter(l=>/Dirty|dirty/.test(l.s)).length} dirty</div></div>
+ <div class=card><p class=label>Today</p>${[...logs].sort((a,b)=>b.t-a.t).map(l=>`<div class=tl><time>${fmt(l.t)}</time><div class=dot style="background:${COL[l.ty]}">${ICO[l.ty]}</div><div class=sp>${l.s}</div><button class=ghost style="padding:2px 10px" onclick="hist.push(JSON.stringify(logs));logs=logs.filter(z=>z.id!=${l.id});render()">✕</button></div>`).join('')}</div>`}
+render();sugg();
+</script></body></html>

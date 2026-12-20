@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><script src=c.js></script></head><body><div class=ph id=a></div><div class=ph id=b></div><div class=ph id=c></div><script>
+
+const hist=(rows,sum)=>histHead(['All','Feed','Diaper','Sleep'])+'<div class=day><b>Today</b><span>'+sum+'</span></div><div class=card style="padding:4px 12px">'+tbl(rows)+'</div>';
+const rowsB=tbl0=>tr('1:55p','💧','#d97706','Diaper','Tap to add details')+tr('1:50p','🍼','#2563eb','Bottle · 60 ml','Formula')+tr('11:40a','🍼','#2563eb','Breast · 14 min','Left');
+
+const mt=(ic,c,t,s)=>'<div class=tl3 style="background:'+c+'"><div class=ic>'+ic+'</div><b>'+t+'</b><s>'+s+'</s></div>';
+const mtiles=ts=>'<div class=t3>'+ts.map(x=>mt(...x)).join('')+'</div>';
+const note=(t,s,bg)=>'<div class=card style="padding:10px 12px;margin-bottom:10px;background:'+bg+'"><b style="font-size:14px">'+t+'</b><div class=mut style="font-size:12px;margin-top:3px">'+s+'</div></div>';
+const pg=(day,sub,n,ts)=>bar(day)+'<h1>Mom</h1><div class=mut style="font-size:13px;margin:2px 0 10px">'+sub+'</div>'+tabsBar(1)+n+mtiles(ts)+histHead(['All','Bleeding','Meds','Mood'])+'<div class=card style="padding:4px 12px">'+tbl(momRows())+'</div>';
+a.innerHTML=pg('Day 3','Day 3 · Recovering','' + note('Heavy bleeding and cramps are normal','Call if you soak a pad in 1 hour or pass large clots','#fef2f2'),[['🩸','#e11d48','Bleeding','2 h ago'],['💊','#f97316','Meds','next 6:00p'],['🙂','#0d9488','Mood','not yet']]);
+b.innerHTML=pg('Day 12','Week 2 · Healing','' + note('Bleeding should be lighter now','Rest, stitches and soreness ease. Watch fever or foul smell.','#fff7ed'),[['🩸','#e11d48','Bleeding','Yesterday'],['🩹','#e11d48','Pain','3 / 10'],['🙂','#0d9488','Mood','today']]);
+c.innerHTML=pg('Day 35','Week 5 · Getting back','' + note('6-week visit · Jan 25','Ask about exercise, contraception, mood. Baby blues > 2 wk: tell your doctor.','#ecfdf5'),[['🙂','#0d9488','Mood','today'],['🏃','#16a34a','Activity','walk 20 m'],['😴','#7c3aed','My sleep','5 h']]);
+</script></body></html>

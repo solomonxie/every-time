@@ -26,6 +26,9 @@ Everything about time, in one free iPhone app.
 - **Lunar** — today's Chinese lunar date, a converter, and lunar events
   (once / monthly / yearly) with their next Gregorian date, optionally added
   to the iPhone Calendar.
+- **Historical weather** — per place (search or current location), the typical rainy and
+  snowy days of each month and the usual first-snow date with its range, from the
+  last 5 years of Open-Meteo history; cached for offline.
 - **Countdown** — count down to any date/time; the biggest remaining unit
   is the hero (days, then hours, minutes, seconds), sideways full screen,
   and fireworks or confetti, sound, vibration and a notification when it ends.

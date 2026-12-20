@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><script src=c.js></script></head><body><div class=ph id=a></div><div class=ph id=b></div><div class=ph id=c></div><script>
+const cap=(t,s)=>'<div style="margin:0 0 8px"><b style="font-size:14px">'+t+'</b><div class=mut style="font-size:12px">'+s+'</div></div>';
+const rw=(l,v)=>'<div class="row sp" style="padding:11px 0;border-bottom:1px solid #eee"><span>'+l+'</span>'+v+'</div>';
+const back='<div style="opacity:.35;margin-bottom:6px"><div class=tabs><span>Labor</span><span class=on>Baby</span><span>Mom</span><span>All</span></div><div class=card style="padding:14px;margin-top:8px">Alarms</div><div class=card style="padding:30px;margin-top:8px"></div></div>';
+const sheet=(top,body,h)=>'<div style="position:absolute;left:0;right:0;bottom:0;height:'+h+'px;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -8px 30px #0004;padding:14px 16px;overflow:hidden">'+top+body+'</div>';
+const hd=(l,t,r)=>'<div class="row sp" style="margin-bottom:8px"><span style="color:#2563eb">Cancel</span><b>'+t+'</b>'+r+'</div>';
+const fields='<div class=card style="padding:2px 14px">'+rw('When','<b>Dec 19 · 6:22 AM</b>')+rw('Type','<b>Breastfeeding ⌃</b>')+rw('Minutes','<b>not set  − +</b>')+rw('Side','<b>Not set ⌃</b>')+'</div>';
+
+a.innerHTML=cap('A · ⋯ menu in the top bar','Delete leaves the form. One tap on ⋯ shows "Delete entry" in red, with a confirm. Nothing at the bottom to overlap.')+back
++sheet(hd('','Feed','<span style="color:#2563eb;font-weight:700">⋯ &nbsp; Save</span>'),fields+'<div class=lbl style="margin:12px 0 6px">NOTES</div><div class=card style="padding:12px;color:#9ca3af">Anything worth remembering</div>'
++'<div style="position:absolute;right:18px;top:56px;background:#fff;border-radius:12px;box-shadow:0 6px 24px #0004;padding:6px 0;width:190px"><div style="padding:10px 16px;color:#e11d48;font-weight:600">🗑 Delete entry</div></div>',520);
+
+b.innerHTML=cap('B · Delete as the last form row, sheet opens taller','Keeps the usual place. The sheet opens at a height that fits this form, notes shrink to one line, Delete never floats over content.')+back
++sheet(hd('','Feed','<span style="color:#2563eb;font-weight:700">Save</span>'),fields+'<div class=card style="padding:12px;margin-top:10px;color:#9ca3af">Add a note</div><div class=card style="padding:13px;margin-top:10px;text-align:center;color:#e11d48;font-weight:600">Delete entry</div>',600);
+
+c.innerHTML=cap('C · Trash icon beside the time','A small red trash at the end of the When row. Form stays compact; no bottom bar, no overlay.')+back
++sheet(hd('','Feed','<span style="color:#2563eb;font-weight:700">Save</span>'),'<div class=card style="padding:2px 14px">'+rw('When','<span><b>Dec 19 · 6:22 AM</b> &nbsp; <span style="color:#e11d48">🗑</span></span>')+rw('Type','<b>Breastfeeding ⌃</b>')+rw('Minutes','<b>not set  − +</b>')+rw('Side','<b>Not set ⌃</b>')+'</div><div class=lbl style="margin:12px 0 6px">NOTES</div><div class=card style="padding:12px;color:#9ca3af">Anything worth remembering</div>',520);
+</script></body></html>

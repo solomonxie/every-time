@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><script src=c.js></script></head><body><div class=ph id=a></div><div class=ph id=b></div><div class=ph id=c></div><script>
+const cap=(t,s)=>'<div style="margin:0 0 8px"><b style="font-size:14px">'+t+'</b><div class=mut style="font-size:12px">'+s+'</div></div>';
+const tg=(on)=>'<span style="display:inline-block;width:40px;height:24px;border-radius:99px;background:'+(on?'#16a34a':'#d1d5db')+';position:relative"><span style="position:absolute;top:2px;'+(on?'right':'left')+':2px;width:20px;height:20px;border-radius:50%;background:#fff"></span></span>';
+const rw=(l,v)=>'<div class="row sp" style="padding:10px 0;border-bottom:1px solid #eee"><span>'+l+'</span>'+v+'</div>';
+const btn=(t,c)=>'<div class=btn style="margin-top:12px;'+(c||'')+'">'+t+'</div>';
+const av=(l,c)=>'<span class=dot style="background:'+c+';color:#fff;width:24px;height:24px;font-size:12px;display:inline-flex;margin-right:8px">'+l+'</span>';
+
+a.innerHTML=bar('Settings','Done')+cap('A · Settings: Sharing','Per feature, equal people. "Invite someone" sends a link; whoever opens it joins. Nobody is the owner.')
++'<h1 style="margin:2px 0 8px">Sharing</h1><div class=lbl style="margin:6px 0">BABY · CHRISTINE LABOR</div><div class=card style="padding:4px 14px">'+rw(av('S','#2563eb')+'Solomon (you)','<span class=mut>Everything</span>')+rw(av('C','#e11d48')+'Christine','<span class=mut>Joined · synced 9:12p</span>')+'<div style="padding:10px 0;color:#2563eb;font-weight:600">＋ Invite someone</div></div>'
++'<div class=card style="padding:4px 14px;margin-top:12px">'+rw('iCloud backup','<span>'+tg(1)+'</span>')+'</div><div class=lbl style="margin:14px 0 6px">PRIVATE</div><div class=card style="padding:4px 14px">'+rw('🌍 World clocks','<span class=mut>Private</span>')+rw('🌙 Sleep time','<span class=mut>Private</span>')+'</div>'
++'<div class=mut style="font-size:12px;margin:8px 4px">Each person keeps a full copy of this log. Anyone can add, edit or delete any entry.</div>';
+
+b.innerHTML=bar('Join','Cancel')+cap('B · Sharing combines two logs','Both phones may already have entries. Preview before merging. Same entry on both = kept once.')
++'<h1 style="margin:2px 0 8px">Combine logs with Solomon?</h1><div class=card style="padding:12px 14px"><div class=mut style="font-size:13px">Baby log: feeds, diapers, sleep, mom log and contractions.</div></div>'
++'<div class=card style="padding:4px 14px;margin-top:10px">'+rw('Yours','<b>14 entries</b>')+rw("Solomon's entries",'<b>212 entries</b>')+rw('Looks like repeats','<b>2 · review later</b>')+rw('After combining','<b>224 entries</b>')+'</div>'
++'<div class=mut style="font-size:12px;margin:8px 4px">Your log is backed up first, so you can undo this from Settings → iCloud backup.</div>'+btn('Combine and join')+btn('Not now','background:#eee;color:#111');
+
+c.innerHTML=bar('Sharing','Done')+cap('C · Leaving or deleting never takes data away','Whoever leaves keeps all entries. Everyone else keeps theirs, including the leaver\'s entries up to then.')
++'<h1 style="margin:2px 0 8px">Sharing</h1><div class=card style="padding:12px 14px;background:#fff7ed"><b style="font-size:14px">Christine left this log</b><div class=mut style="font-size:12px;margin-top:4px">Their entries up to Dec 19, 9:12p stay in your log. Entries they add after that won\'t appear here.</div></div>'
++btn('Invite Christine again')
++'<div style="margin-top:18px"><b style="font-size:13px">If you leave</b></div><div class=card style="padding:12px 14px;margin-top:6px"><div class=mut style="font-size:12px">Stop sharing this log? You keep everything. Christine keeps their copy. Nothing is deleted.</div></div>'+btn('Stop sharing','background:#fee2e2;color:#b91c1c');
+</script></body></html>

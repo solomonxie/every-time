@@ -1,0 +1,9 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><script src=c.js></script></head><body><div class=ph id=a></div><div class=ph id=b></div><div class=ph id=c></div><script>
+
+const hist=(rows,sum)=>histHead(['All','Feed','Diaper','Sleep'])+'<div class=day><b>Today</b><span>'+sum+'</span></div><div class=card style="padding:4px 12px">'+tbl(rows)+'</div>';
+const rowsB=tbl0=>tr('1:55p','💧','#d97706','Diaper','Tap to add details')+tr('1:50p','🍼','#2563eb','Bottle · 60 ml','Formula')+tr('11:40a','🍼','#2563eb','Breast · 14 min','Left');
+
+const S=[['Day 3 · Week 1','Milk usually comes in today','Feeds 8–12 · wet 3+ · stool turning yellow'],['Day 12 · Week 2','Back to birth weight by day 14','Feeds 8–12 · wet 6+ · cord stump falls off'],['Day 35 · Week 5','6-week check-up in 1 week','Feeds 7–9 · wet 6+ · sleeps 14–17 h']];
+const pg=(s,i)=>bar(s[0].split(' · ')[0])+'<h1>Baby</h1><div style="margin:4px 0 10px"><span class=chip style="background:#111;color:#fff">'+s[0]+' ▾</span><span class=mut style="font-size:12px;margin-left:6px">born Dec 14</span></div>'+tabsBar(0)+'<div class=card style="padding:10px 12px;margin-bottom:10px;background:#eff6ff"><b style="font-size:14px">'+s[1]+'</b><div class=mut style="font-size:12px;margin-top:3px">'+s[2]+'</div></div>'+tiles()+hist(rowsB(),'6 feeds · 6 diapers');
+a.innerHTML=pg(S[0]);b.innerHTML=pg(S[1]);c.innerHTML=pg(S[2]);
+</script></body></html>

@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><script src=c.js></script></head><body><div class=ph id=a></div><div class=ph id=b></div><div class=ph id=c></div><script>
+const cap=(t,s)=>'<div style="margin:0 0 8px"><b style="font-size:14px">'+t+'</b><div class=mut style="font-size:12px">'+s+'</div></div>';
+const tg=(on)=>'<span style="display:inline-block;width:40px;height:24px;border-radius:99px;background:'+(on?'#16a34a':'#d1d5db')+';position:relative"><span style="position:absolute;top:2px;'+(on?'right':'left')+':2px;width:20px;height:20px;border-radius:50%;background:#fff"></span></span>';
+const rw=(l,v,b)=>'<div class="row sp" style="padding:10px 0;border-bottom:1px solid #eee"><span>'+l+'</span>'+(b||'<b>'+v+'</b>')+'</div>';
+const chips=(a,on)=>a.map((x,i)=>'<span class="chip '+(i==on?'on':'')+'">'+x+'</span>').join('');
+const note=(t)=>'<div class=mut style="font-size:12px;margin:8px 0">'+t+'</div>';
+
+a.innerHTML=bar('Alarms','Done')+cap('A · Two rows, smart by default','Was 11 settings. Each alarm is on/off plus one gap. Night, sleep and wake rules are always on and explained in one line.')
++'<div class=card style="padding:4px 14px;margin:10px 0">'+rw('🍼 Feed',0,tg(1))+rw('Every','3 h')+rw('💧 Diaper',0,tg(1))+rw('Every','3 h')+rw('Ring as alarm',0,tg(1))+'</div>'
++note('Counted from the last feed or diaper. The app keeps it a bit longer at night, waits while baby sleeps, and reminds soon after waking.')
++'<div class=card style="padding:10px 14px"><b style="font-size:13px">Next</b>'+rw('Feed','5:40p')+rw('Diaper','4:15p')+'</div>';
+
+b.innerHTML=bar('Alarms','Done')+cap('B · Presets','Pick a style, not numbers. Custom opens the gap.')
++'<div class=card style="padding:12px 14px;margin:10px 0"><div class="row sp"><b>🍼 Feed</b>'+tg(1)+'</div><div style="margin-top:10px">'+chips(['Newborn 2½ h','Usual 3 h','Relaxed 4 h','Custom'],0)+'</div></div>'
++'<div class=card style="padding:12px 14px;margin-bottom:10px"><div class="row sp"><b>💧 Diaper</b>'+tg(1)+'</div><div style="margin-top:10px">'+chips(['After feeds','Every 3 h','Custom'],0)+'</div></div>'
++'<div class=card style="padding:12px 14px"><div class="row sp"><b>Ring as alarm</b>'+tg(1)+'</div></div>'
++note('Night, sleep and wake rules are always on. "Usual" follows your baby\'s own gap once there is history.');
+
+c.innerHTML=bar('Schedules','Done')+cap('C · Feed and diaper become schedules','Same list and same form as medicines (mock 24). No separate alarm sheet. A schedule can be "every N h after the last one".')
++'<div class="row sp" style="margin:6px 0 10px"><b style="font-size:20px">Schedules</b><span style="color:#2563eb;font-weight:600">＋ New</span></div>'
++'<div class=card style="padding:12px;margin-bottom:10px"><div class="row sp"><b>🍼 Feed</b><span style="font-size:11px;font-weight:700;color:#fff;background:#f97316;border-radius:99px;padding:2px 8px">Every 3 h</span></div><div class=mut style="font-size:12px;margin-top:3px">After the last feed · 🔔 on · Next 5:40p</div></div>'
++'<div class=card style="padding:12px;margin-bottom:10px"><div class="row sp"><b>💧 Diaper</b><span style="font-size:11px;font-weight:700;color:#fff;background:#0d9488;border-radius:99px;padding:2px 8px">Every 3 h</span></div><div class=mut style="font-size:12px;margin-top:3px">After the last diaper · 🔔 on · Next 4:15p</div></div>'
++'<div class=card style="padding:12px;margin-bottom:10px"><div class="row sp"><b>💊 Amoxicillin</b><span style="font-size:11px;font-weight:700;color:#fff;background:#2563eb;border-radius:99px;padding:2px 8px">4× a day</span></div><div class=mut style="font-size:12px;margin-top:3px">Day 3 of 7 · 🔔 on · Next 4:00p</div></div>'
++note('Tap a schedule: name, repeat, alarm. Feed and diaper only add one extra: "Smart night and sleep rules" on/off.');
+</script></body></html>

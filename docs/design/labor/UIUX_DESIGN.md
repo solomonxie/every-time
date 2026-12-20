@@ -68,7 +68,7 @@ TIMELINE
            4:50 after the one before
  3:10 AM   ⚑ Early labor
  2:41 AM   💧 Waters broke · green
- Thursday, Oct 2    14 contractions             ›   ← older days folded; swipe/hold → Delete day
+ Thursday, Oct 2    14 contractions             ›   ← all days open; swipe/hold a day → Delete day
 Tap a row to fix it (events: their time). Swipe left or long-press to delete; Undo shows for 4 s.
 ```
 

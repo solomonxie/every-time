@@ -1,0 +1,50 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Labor — milestones</title><link rel=stylesheet href=base.css>
+<style>.ms{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.ms:first-of-type{border-top:0}
+.ck{width:30px;height:30px;border-radius:50%;border:2px solid #cbd5e1;display:grid;place-items:center;color:#fff;font-size:15px;flex:none}.ck.on{background:var(--acc);border-color:var(--acc)}.ck.skip{background:#cbd5e1;border-color:#cbd5e1}
+.ms .tm{font-weight:700;color:var(--acc)}.ms .tm.none{color:var(--mute);font-weight:500}
+.rail{position:absolute;margin-left:14px;width:2px;background:#e2e8f0;top:0;bottom:0;z-index:0}</style></head><body>
+<div class=note><h2>F · Milestones instead of a stage bar</h2><ul>
+<li>The <b>stage is derived</b>: it is just the last milestone with a time. No bar to mis-tap, no preview mode.</li>
+<li>Each milestone is a row with its own time. Tap a row: <b>Now</b>, or a past time. Fill in <b>any</b> row, in any order. Missed ones are added later without touching the present.</li>
+<li>Going back = clear a time (✕). Wrong time = tap and change it. Checks: a row can't be earlier than the one before it.</li>
+<li>Milestones the app can see itself ("Contractions regular", "Rule 5-1-1 met") come with a <b>suggested time</b> and a one-tap Accept.</li>
+<li>Header chip shows the current stage and how long it's been.</li></ul></div>
+<div class=phone>
+ <div class=nav><small>‹ More</small><span>My labor</span><small>⇪ ⚙</small></div>
+ <div class=scroll id=main></div>
+ <div class=scrim id=scrim onclick=closeSheet()></div><div class=sheet id=sheet></div>
+ <div class=toast id=toast><span id=tt></span><span class=sp></span><button onclick=undo()>Undo</button></div>
+</div>
+<script>
+const NOW=245,$=id=>document.getElementById(id);
+const fmt=m=>{m=((m%1440)+1440)%1440;let h=Math.floor(m/60),mm=m%60,a=h<12?'AM':'PM';h=h%12||12;return h+':'+String(mm).padStart(2,'0')+' '+a};
+const dur=m=>m<60?m+' m':Math.floor(m/60)+' h'+(m%60?' '+m%60+' m':'');
+const M=[['waters','💧','Waters broke','Optional. Colour is asked next.',null],['early','⏱','Contractions regular','Early labor',null],['active','🔥','Close, long, strong','Active labor — call and go',null],['left','🚗','Left for the hospital','',null],['hospital','🏥','Arrived at the hospital','',null],['born','👶','Baby is born','Ends this labor',null]];
+let tm={waters:162,early:190},sug={active:{t:233,why:'Your 5-1-1 rule was met at 3:53 AM'}},hist=[],tmr,cur=null,when=NOW;
+const snap=()=>hist.push(JSON.stringify({tm,sug}));
+function undo(){if(!hist.length)return;({tm,sug}=JSON.parse(hist.pop()));$('toast').classList.remove('show');render()}
+function toast(t){$('tt').textContent=t;$('toast').classList.add('show');clearTimeout(tmr);tmr=setTimeout(()=>$('toast').classList.remove('show'),4500)}
+const order=M.map(m=>m[0]);
+function bounds(k){const i=order.indexOf(k);let lo=0,hi=NOW;for(let j=i-1;j>=0;j--)if(tm[order[j]]!=null){lo=tm[order[j]];break}for(let j=i+1;j<order.length;j++)if(tm[order[j]]!=null){hi=tm[order[j]];break}return[lo,hi]}
+function stageOf(){const done=order.filter(k=>tm[k]!=null&&k!='waters');return done.length?done[done.length-1]:null}
+const STAGE={early:'Early labor',active:'Active labor',left:'On the way',hospital:'At the hospital',born:'Born'};
+function render(){const s=stageOf();
+ let h=`<div class=card style="background:var(--accbg)"><div class=sub>You're here</div><div class=h style="color:var(--acc)">${s?STAGE[s]:'Before labor'}</div><div class=sub>${s?'since '+fmt(tm[s])+' · '+dur(NOW-tm[s]):'No milestone yet'}</div></div>`;
+ if(Object.keys(sug).length)h+=Object.entries(sug).map(([k,v])=>`<div class=card style="border:2px solid var(--acc)"><b>${M.find(m=>m[0]==k)[2]}?</b><div class=sub style="margin:2px 0 10px">${v.why}</div><div class=row><button class=ghost onclick="snap();delete sug.${k};render()">Not yet</button><span class=sp></span><button onclick="open_('${k}')">Change time</button><button class=prim onclick="snap();tm.${k}=${v.t};delete sug.${k};toast('Saved at ${fmt(v.t)}');render()">Accept ${fmt(v.t)}</button></div></div>`).join('');
+ h+=`<div class=card><p class=label>Milestones · tap to set the time</p>`+M.map(([k,ic,t,sub])=>{const v=tm[k],skipped=v==null&&order.indexOf(k)<order.indexOf(s);
+  return `<div class=ms onclick="open_('${k}')"><div class="ck ${v!=null?'on':skipped?'skip':''}">${v!=null?'✓':skipped?'–':''}</div><div class=sp><b>${ic} ${t}</b>${sub?`<div class=sub>${sub}</div>`:''}</div>${v!=null?`<div style="text-align:right"><div class=tm>${fmt(v)}</div><div class=sub style="font-size:11px">${dur(NOW-v)} ago</div></div>`:`<div class="tm none">Set time ›</div>`}</div>`}).join('')+`</div>`;
+ h+=`<div class=sub style="text-align:center">Missed one? Tap its row and pick the real time. Nothing else changes.</div>`;
+ $('main').innerHTML=h}
+function open_(k){cur=k;when=tm[k]??NOW;sheet()}
+function sheet(){const k=cur,m=M.find(x=>x[0]==k),[lo,hi]=bounds(k),err=when<lo?'Must be after '+fmt(lo):when>hi?(hi==NOW?"Can't be in the future":'Must be before '+fmt(hi)):'';
+ const ch=[['Now',0],['10 min ago',10],['30 min ago',30],['1 h ago',60],['2 h ago',120]];
+ $('sheet').innerHTML=`<div class=grab></div><div class=h>${m[1]} ${m[2]}</div><div class=sub style="margin:2px 0 12px">When did it happen?</div><div class=chips>${ch.map(([n,d])=>`<button class="${when==NOW-d?'on':''}" onclick="when=${NOW-d};sheet()">${n}</button>`).join('')}</div>
+ <div class=stepper style="justify-content:center;margin:14px 0 2px"><button onclick="when=Math.max(0,when-5);sheet()">−5</button><button onclick="when=Math.max(0,when-1);sheet()">−</button><div class=v style="font-size:26px">${fmt(when)}</div><button onclick="when=Math.min(NOW,when+1);sheet()">+</button><button onclick="when=Math.min(NOW,when+5);sheet()">+5</button></div>
+ <div class=sub style="text-align:center">${dur(NOW-when)} ago · allowed ${fmt(lo)} – ${fmt(hi)}</div>${err?`<div class="warn red" style="margin-top:10px">${err}</div>`:''}
+ <div class=row style="margin-top:16px">${tm[k]!=null?`<button class=bad onclick="clear_()">✕ Clear</button>`:'<button class=ghost onclick=closeSheet()>Cancel</button>'}<span class=sp></span><button class=prim ${err?'disabled style="opacity:.4"':''} onclick="set_()">Save</button></div>`;
+ $('sheet').classList.add('open');$('scrim').classList.add('open')}
+function set_(){snap();tm[cur]=when;delete sug[cur];closeSheet();toast(M.find(x=>x[0]==cur)[2]+' · '+fmt(when));render()}
+function clear_(){snap();delete tm[cur];closeSheet();toast('Cleared');render()}
+function closeSheet(){$('sheet').classList.remove('open');$('scrim').classList.remove('open')}
+render();
+</script></body></html>

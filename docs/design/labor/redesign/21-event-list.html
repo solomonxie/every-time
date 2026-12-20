@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><script src=c.js></script></head><body><div class=ph id=a></div><div class=ph id=b></div><div class=ph id=c></div><script>
+const L=(t,ic,c,ty,d)=>tr(t,ic,c,ty,d);
+const labor=()=>L('9:05a','🚩','#6366f1','Baby is born','')+L('8:20a','🏥','#6366f1','Hospital','Active labor')+L('5:40a','⏱','#6366f1','12 contractions','every 4 min')+L('2:10a','💧','#0ea5e9','Waters broke','Clear');
+const baby=()=>L('1:55p','💧','#d97706','Wet + dirty','')+L('1:50p','🍼','#2563eb','Bottle · 60 ml','Formula')+L('11:40a','🍼','#2563eb','Breast · 14 min','Left');
+const mom=()=>L('2:10p','💊','#f97316','Ibuprofen 400 mg','')+L('1:20p','🩸','#e11d48','Bleeding · light','');
+const day=(d,s)=>'<div class=day><b>'+d+'</b><span>'+s+'</span></div>';
+const card=r=>'<div class=card style="padding:4px 12px">'+tbl(r)+'</div>';
+const cap=(t,s)=>'<div style="margin:0 0 8px"><b style="font-size:14px">'+t+'</b><div class=mut style="font-size:12px">'+s+'</div></div>';
+const tabs4=(on)=>'<div class=tabs>'+['Labor','Baby','Mom','All'].map((x,i)=>'<span class="'+(i==on?'on':'')+'">'+x+'</span>').join('')+'</div>';
+const tabs3=(on)=>'<div class=tabs>'+['Labor','Baby','Mom'].map((x,i)=>'<span class="'+(i==on?'on':'')+'">'+x+'</span>').join('')+'</div>';
+const mtile=(ic,c,t,s)=>'<div class=tl3 style="background:'+c+'"><div class=ic>'+ic+'</div><b>'+t+'</b><s>'+s+'</s></div>';
+const mt=()=>'<div class=t3>'+mtile('🩸','#e11d48','Bleeding','2 h ago')+mtile('💊','#f97316','Meds','next 6:00p')+mtile('🙂','#0d9488','Mood','not yet')+'</div>';
+
+a.innerHTML=bar('Day 3')+cap('A · One list per tab (built now)','Labor events stay on the Labor tab. Baby and Mom each have their own History.')+tabs3(2)+mt()+histHead(['All','Bleeding','Meds','Mood'])+day('Today','2 entries')+card(mom());
+
+b.innerHTML=bar('Day 3')+cap('B · One list, filter by who','Fourth tab "All": every event, newest first, one table. Chips pick Baby / Mom / Labor.')+tabs4(3)+histHead(['All','Baby','Mom','Labor'])+day('Today · Dec 17','4 baby · 2 mom')+card(L('2:10p','💊','#f97316','Ibuprofen 400 mg','')+L('1:55p','💧','#d97706','Wet + dirty','')+L('1:50p','🍼','#2563eb','Bottle · 60 ml','Formula')+L('1:20p','🩸','#e11d48','Bleeding · light','')+L('11:40a','🍼','#2563eb','Breast · 14 min','Left'))+day('Tuesday · Dec 15','Labor · born 9:05a')+card(labor());
+
+c.innerHTML=bar('Day 3')+cap('C · Labor folds into one row','Mom and Baby History end with a single "Labor" row. Tap it to open the full labor timeline.')+tabs3(2)+mt()+histHead(['All','Bleeding','Meds','Mood'])+day('Today','2 entries')+card(mom())+day('Tuesday · Dec 15','')+'<div class=card style="padding:12px;display:flex;align-items:center;gap:10px"><span class=dot style="background:#6366f1">🚩</span><div style="flex:1"><b>Labor · 6 h 55 m</b><div class=mut style="font-size:12px">12 contractions · waters 2:10a · born 9:05a</div></div><span class=mut>›</span></div>';
+</script></body></html>
