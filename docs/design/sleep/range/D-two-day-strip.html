@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><script src=s.js></script></head><body><div class=ph id=a></div><div class=ph id=b></div><div class=ph id=c></div><script>
+const S=[E(200,130),E(1380,480),E(600,1200)];const TT=["Short: 2 h 10 m","Night: 8 h","Long: 20 h"];
+
+const strip=e=>{const W=350,sc=W/2880,x=m=>m*sc;let s=`<svg width=${W} height=110><rect x=0 y=30 width=${W} height=44 rx=12 fill="rgba(15,23,42,.06)" />`;
+[0,360,720,1080,1440,1800,2160,2520].forEach((m,i)=>{s+=`<line x1=${x(m)} x2=${x(m)} y1=30 y2=74 stroke="rgba(15,23,42,.12)"/><text x=${x(m)+2} y=90 font-size=9 fill="#64748b">${['12a','6a','12p','6p'][i%4]}</text>`});
+s+=`<text x=${x(0)+4} y=18 font-size=10 fill=#64748b>Today</text><text x=${x(1440)+4} y=18 font-size=10 fill=#64748b>Tomorrow</text>`;
+s+=`<rect x=${x(e.a)} y=30 width=${x(e.len)} height=44 rx=12 fill=#6366f1 /><circle cx=${x(e.a)} cy=52 r=9 fill=#fff /><circle cx=${x(e.w)} cy=52 r=9 fill=#fff /><text x=${x(e.a)} y=56 font-size=10 text-anchor=middle>🛏</text><text x=${x(e.w)} y=56 font-size=10 text-anchor=middle>⏰</text></svg>`;return s};
+const pg=(e,i)=>P('Sleep','Two-day strip')+`<div class=card style="padding:10px 6px">${strip(e)}</div><div class=row style="margin-top:10px;gap:8px"><div class=ban style="background:var(--card)"><small>BEDTIME</small><b>${clk(e.a)}</b></div><div class=ban style="background:var(--card)"><small>ALARM</small><b>${clk(e.w)}</b></div></div><div style="text-align:center;margin:12px 0"><b style="font:700 28px ui-rounded">${hm(e.len)}</b></div><div class=row style="gap:8px;justify-content:center"><span class=pill>Snap 1 m</span><span class="pill on">5 m</span><span class=pill>10 m</span></div>`+note(['Drag the bar or either end. Strip scrolls sideways for more days.','Bar crosses midnight with no special case.','Long sleeps just make a longer bar.'][i])+'<div class=btn style="background:#4f46e5;color:#fff;border-radius:99px;text-align:center;padding:15px;font-weight:700;margin-top:10px">Start</div>';
+a.innerHTML=pg(S[0],0);b.innerHTML=pg(S[1],1);c.innerHTML=pg(S[2],2);
+</script></body></html>

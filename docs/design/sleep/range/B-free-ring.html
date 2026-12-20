@@ -1,0 +1,6 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><script src=s.js></script></head><body><div class=ph id=a></div><div class=ph id=b></div><div class=ph id=c></div><script>
+const S=[E(200,130),E(1380,480),E(600,1200)];const TT=["Short: 2 h 10 m","Night: 8 h","Long: 20 h"];
+
+const pg=(e,i)=>P('Sleep',TT[i])+`<div class="row" style="gap:8px"><div class=ban style="background:var(--card)"><small>BEDTIME</small><b>${clk(e.a)}</b><i>${day(e.a)}</i></div><div class=ban style="background:var(--card)"><small>ALARM</small><b>${clk(e.w)}</b><i>${day(e.w)}${e.w>=1440?' · next day':''}</i></div></div><div style="text-align:center;margin:8px 0">${ring(e.a,e.len,290)}</div><div style="text-align:center"><b style="font:700 26px ui-rounded">${hm(e.len)}</b></div>`+note(['Drag 🛏 or ⏰ anywhere around the ring. No limit on how short.','Drag ⏰ past the start to go beyond 12 h.','Second lap shows as an inner light arc, so 20 h still reads.'][i])+'<div class=btn style="background:#4f46e5;color:#fff;border-radius:99px;text-align:center;padding:15px;font-weight:700;margin-top:10px">Start</div>';
+a.innerHTML=pg(S[0],0);b.innerHTML=pg(S[1],1);c.innerHTML=pg(S[2],2);
+</script></body></html>

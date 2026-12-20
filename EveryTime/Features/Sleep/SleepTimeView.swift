@@ -101,8 +101,7 @@ struct SleepTimeView: View {
             VStack(alignment: .leading, spacing: 28) {
                 VStack(alignment: .leading, spacing: 14) {
                     SleepHero(now: now, sleepNow: plan.sleepNow, choice: choice, bed: $storedBed, wake: $storedWake,
-                              kind: Binding(get: { plan.kind }, set: { kind = $0 }), napMinutes: $napMinutes,
-                              napBlockedTip: plan.napBlocked)
+                              kind: Binding(get: { plan.kind }, set: { kind = $0 }), napMinutes: $napMinutes)
                     if alarmBlocked { alarmWarning }
                     if healthReady, let morning = MorningLog.proposal(now: now, naps: naps, health: health, advice: advice),
                        dismissedMorning != MorningLog.key(now) {

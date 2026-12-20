@@ -6,8 +6,6 @@ struct SleepPlan {
     let kind: SleepKind
     let choice: WakeChoice
     let sleepNow: SleepNow
-    /// Why Nap is off right now; nil when it's allowed.
-    let napBlocked: String?
 
     /// `pickedBed` at or before now means "now", for as long as `pickedWake` is still ahead.
     static func resolve(now: Date, kind: SleepKind, napMinutes: Int, pickedBed: Date?, pickedWake: Date?,
@@ -20,8 +18,6 @@ struct SleepPlan {
         let justWoke = up.map { (0..<PastNight.resleepWindow).contains(now.timeIntervalSince($0)) } ?? false
         let resleptAsleep = resleeps.reduce(0) { $0 + max(0, $1.duration - WakeCheck.fallBackAsleep) }
         let slept = nights.contains { $0.end <= now && now.timeIntervalSince($0.end) < 14 * 3600 }
-        let blocked = napBlocked(profile, now: now, slept: slept, calendar: calendar)
-        let kind = blocked == nil ? kind : .sleep
 
         let usualWake = { SleepSuggestion.nextOccurrence(ofMinutes: profile.usualWake, after: $0, calendar: calendar) }
         let tonight = SleepSuggestion.nextOccurrence(ofMinutes: profile.usualBedtime, after: now, calendar: calendar)
@@ -43,17 +39,6 @@ struct SleepPlan {
             : SleepRing.snap(pickedWake.flatMap { (shortest...longest).contains($0.timeIntervalSince(bed)) ? $0 : nil }
                 ?? (resleep ? long ?? usual : usual ?? long) ?? bed.addingTimeInterval(8 * 3600))
         return SleepPlan(kind: kind, choice: WakeChoice(now: now, bed: bed, wake: wake, resleep: resleep),
-                         sleepNow: sleepNow, napBlocked: blocked)
-    }
-
-    /// Within an hour of the usual bedtime, or inside the usual night before having slept.
-    static func napBlocked(_ profile: JetLagProfile, now: Date, slept: Bool, calendar: Calendar = .current) -> String? {
-        let minute = calendar.minutesOfDay(now)
-        let (bed, wake) = (profile.usualBedtime, profile.usualWake)
-        let from = (bed - 60 + 24 * 60) % (24 * 60)
-        let nearBed = from <= bed ? (from..<bed).contains(minute) : (minute >= from || minute < bed)
-        let inNight = bed <= wake ? (bed...wake).contains(minute) : (minute >= bed || minute <= wake)
-        guard nearBed || (inNight && !slept) else { return nil }
-        return "It's within an hour of, or inside, your usual sleep hours (\(bed.timeOfDayText) – \(wake.timeOfDayText)). Use Sleep instead."
+                         sleepNow: sleepNow)
     }
 }

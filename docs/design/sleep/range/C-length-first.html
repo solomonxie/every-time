@@ -1,0 +1,6 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><script src=s.js></script></head><body><div class=ph id=a></div><div class=ph id=b></div><div class=ph id=c></div><script>
+const S=[E(200,130),E(1380,480),E(600,1200)];const TT=["Short: 2 h 10 m","Night: 8 h","Long: 20 h"];
+
+const pg=(e,i)=>P('Sleep','Length first')+'<div class=seg><span>Nap</span><span class=on>Sleep</span></div>'+`<div class=lbl>Sleep for</div><div class=row style="gap:8px">${wheel(around(Math.floor(e.len/60),1).map(h=>Math.max(0,h)+' h'),1)}${wheel(around(e.len%60,5).map(m=>((m%60)+60)%60+' min'),1)}</div>`+'<div class=lbl>Starting</div><div class=row style="gap:8px;flex-wrap:wrap"><span class=pill class=on>Now</span><span class=pill>In 15 m</span><span class="pill on">'+clk(e.a)+'</span></div>'+`<div class=card style="margin-top:14px"><div class="row sp"><span>⏰ Alarm</span><b>${clk(e.w)} ${day(e.w)}</b></div><div class=mut style="font-size:12px;margin-top:4px">Follows the length. Tap to set it on its own.</div></div>`+note(['Type a length, alarm follows.','8 h from tonight\'s bedtime.','Any length up to 48 h.'][i])+'<div class=btn style="background:#4f46e5;color:#fff;border-radius:99px;text-align:center;padding:15px;font-weight:700;margin-top:10px">Start</div>';
+a.innerHTML=pg(S[0],0);b.innerHTML=pg(S[1],1);c.innerHTML=pg(S[2],2);
+</script></body></html>
