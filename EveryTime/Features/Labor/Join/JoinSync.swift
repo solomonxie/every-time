@@ -738,6 +738,17 @@ final class JoinSync {
         store.send(names, in: myZone(groupID))
     }
 
+    /// Sets the name others see and sends it on.
+    func rename(_ name: String) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard name != myName else { return }
+        myName = name
+        for group in groups where group.active && !group.retired {
+            sendPeer(to: myZone(group.id))
+            for state in group.zones where !state.zone.isMine && state.leftAt == nil { sendPeer(to: state.zone) }
+        }
+    }
+
     private func sendPeer(to zone: JoinZone) {
         guard let i = index(zone.group) else { return }
         groups[i].peerUnsent.insert(zone)

@@ -36,7 +36,9 @@ enum JoinChanges {
 
         let ids = Set(current.map(\.id))
         // Entries from a newer app don't read into the profile; they aren't deletions.
-        for prior in held.values where !ids.contains(prior.id) && prior.isLive && prior.isLog && prior.item != nil {
+        let vanished = held.values.filter { !ids.contains($0.id) && $0.isLive && $0.isLog && $0.item != nil }
+        // One pass never wipes the shared log; a mass removal stays on this phone's side and comes back on the next merge.
+        for prior in vanished where vanished.count <= Self.maxDeletesAtOnce {
             var tombstone = prior
             tombstone.deleted = true
             tombstone.modifiedBy = person
@@ -45,6 +47,8 @@ enum JoinChanges {
         }
         return out.sorted { $0.id.uuidString < $1.id.uuidString }
     }
+
+    static let maxDeletesAtOnce = 10
 
     /// `now`, or just after the newest prior when this clock runs behind, so the change still wins.
     private static func stamp(_ now: Date, after priors: [JoinEntry?]) -> Date {

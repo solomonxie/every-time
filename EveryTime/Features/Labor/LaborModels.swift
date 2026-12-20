@@ -104,7 +104,59 @@ struct LaborEvent: Identifiable, Codable, Hashable {
 
     enum Diaper: String, Codable, CaseIterable {
         case wet, dirty, both, dry
+        var title: String {
+            switch self {
+            case .wet: "Pee"
+            case .dirty: "Poop"
+            case .both: "Both"
+            case .dry: "Dry"
+            }
+        }
+    }
+
+    enum PeeAmount: String, Codable, CaseIterable {
+        case little, normal, lots
         var title: String { rawValue.capitalized }
+    }
+
+    enum Texture: String, Codable, CaseIterable {
+        case runny, soft, firm
+        var title: String { rawValue.capitalized }
+    }
+
+    /// Natural order: first days to yellow, then the ones to tell the doctor about.
+    enum Stool: String, Codable, CaseIterable {
+        case black, darkGreen, green, brown, yellow, red, white
+
+        var title: String {
+            switch self {
+            case .darkGreen: "Dark green"
+            default: rawValue.capitalized
+            }
+        }
+
+        /// Days of life it is expected in; nil means any day.
+        var normalDays: ClosedRange<Int>? {
+            switch self {
+            case .black: 1...3
+            case .darkGreen, .green: 2...5
+            case .brown, .yellow: 1...Int.max
+            case .red, .white: nil
+            }
+        }
+
+        var alwaysFlagged: Bool { self == .red || self == .white }
+
+        func isNormal(day: Int) -> Bool { normalDays.map { $0.contains(day) } ?? false }
+
+        /// Shown under the swatch; only the colours that depend on age.
+        var ageNote: String? {
+            switch self {
+            case .black: "day 1–3"
+            case .darkGreen, .green: "day 2–5"
+            default: nil
+            }
+        }
     }
 
     enum Feed: String, Codable, CaseIterable {
@@ -131,6 +183,11 @@ struct LaborEvent: Identifiable, Codable, Hashable {
     /// ml for a bottle, 0–10 pain, 1–5 mood.
     var level: Int?
     var diaper: Diaper?
+    var pee: PeeAmount?
+    var stool: Stool?
+    var texture: Texture?
+    /// What ended this sleep when it was not set by hand ("feed" or "diaper").
+    var endedBy: Kind?
     var feed: Feed?
     var note: String?
     /// The alarm an `.alarm` (or older `.meds`) entry belongs to.
@@ -153,7 +210,12 @@ struct LaborEvent: Identifiable, Codable, Hashable {
 
     var title: String {
         switch kind {
-        case .diaper: return diaper?.title ?? "Diaper"
+        case .diaper:
+            guard let diaper else { return "Diaper" }
+            var parts = [diaper.title]
+            if wets, let pee { parts.append(pee.title.lowercased()) }
+            if dirties, let stool { parts.append(stool.title.lowercased()) }
+            return parts.joined(separator: " · ")
         case .sleep: return end.map { "Sleep · " + LaborAnalysis.span($0.timeIntervalSince(time)) } ?? "Sleeping"
         case .fed:
             guard let feed else { return [text, level.map { "\($0) ml" }].compactMap { $0 }.joined(separator: " · ").nilIfEmpty ?? "Feed" }
@@ -177,6 +239,20 @@ private extension String {
 }
 
 extension LaborEvent {
+    var isAsleep: Bool { kind == .sleep && end == nil }
+
+    /// Logging a feed or diaper wakes the baby: open sleeps that began before `time` end there.
+    static func endingSleeps(in events: [LaborEvent], at time: Date, by kind: Kind) -> [LaborEvent] {
+        guard kind == .fed || kind == .diaper else { return events }
+        return events.map { event in
+            guard event.isAsleep, event.time <= time else { return event }
+            var ended = event
+            ended.end = time
+            ended.endedBy = kind
+            return ended
+        }
+    }
+
     static let moods = ["Low", "Down", "Okay", "Good", "Great"]
 }
 

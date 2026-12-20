@@ -6,6 +6,7 @@ struct NoteEditor: View {
     let isNew: Bool
     let save: (LaborEvent) -> Void
     let delete: () -> Void
+    var author: JoinState.Person?
     @Environment(\.dismiss) private var dismiss
     @State private var fit: CGFloat = 360
 
@@ -15,6 +16,7 @@ struct NoteEditor: View {
     var body: some View {
         NavigationStack {
             Form {
+                LoggedByRow(author: author)
                 TextField("What happened", text: text, axis: .vertical).lineLimit(2...8)
                 DatePicker("When", selection: $event.time, in: ...Date.now, displayedComponents: [.date, .hourAndMinute])
                 if !isNew {

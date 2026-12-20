@@ -152,7 +152,19 @@ final class JoinCloudStore: JoinStore {
             }
         }
         guard let url = share.url else { throw CKError(.internalError) }
-        return JoinShare(url: url, myName: Self.name(share.owner.userIdentity.nameComponents))
+        var name = Self.name(share.owner.userIdentity.nameComponents)
+        if name == nil { name = await myIdentityName() }
+        return JoinShare(url: url, myName: name)
+    }
+
+    /// The owner of a share often has no name on it; ask iCloud who I am.
+    @available(iOS, deprecated: 17.0, message: "Only way to read my own iCloud name")
+    private func myIdentityName() async -> String? {
+        guard let id = try? await container.userRecordID() else { return nil }
+        let identity: CKUserIdentity? = await withCheckedContinuation { done in
+            container.discoverUserIdentity(withUserRecordID: id) { found, _ in done.resume(returning: found) }
+        }
+        return Self.name(identity?.nameComponents)
     }
 
     func stopSharing(_ group: UUID) async throws {
@@ -244,7 +256,7 @@ final class JoinCloudStore: JoinStore {
 
     private static func name(_ components: PersonNameComponents?) -> String? {
         guard let components else { return nil }
-        let name = PersonNameComponentsFormatter.localizedString(from: components, style: .short)
+        let name = PersonNameComponentsFormatter.localizedString(from: components, style: .default)
         return name.isEmpty ? nil : name
     }
 

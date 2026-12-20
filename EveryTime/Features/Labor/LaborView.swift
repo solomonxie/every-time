@@ -47,17 +47,19 @@ struct LaborView: View {
             let shown = tab ?? (birth == nil ? .labor : .baby)
             List {
                 tabPicker(shown, born: birth != nil).laborRow()
-                alarmsRow(context.date).laborRow()
+                if shown == .labor || shown == .all || birth == nil { alarmsRow(context.date).laborRow() }
                 if shown == .baby, let birth {
                     CarePage(tab: .baby, birth: birth.time, now: context.date, events: events, log: logCare,
                              edit: openCare, add: { editingCare = (LaborEvent(kind: $0, time: .now), true) },
                              addNote: { newNote("baby") }, delete: { delete([$0]) },
-                             alarms: CareAlarm.upcoming(profile: profile, now: context.date), marks: marks)
+                             alarms: CareAlarm.upcoming(profile: profile, now: context.date), marks: marks,
+                             alarmSummary: alarmSummary(context.date), openAlarms: { showsAlarms = true })
                 } else if shown == .mom, let birth {
                     CarePage(tab: .mom, birth: birth.time, now: context.date, events: events, log: logCare,
                              edit: openCare, add: { editingCare = (LaborEvent(kind: $0, time: .now), true) },
                              addNote: { newNote("mom") }, delete: { delete([$0]) },
-                             alarms: CareAlarm.upcoming(profile: profile, now: context.date), marks: marks)
+                             alarms: CareAlarm.upcoming(profile: profile, now: context.date), marks: marks,
+                             alarmSummary: alarmSummary(context.date), openAlarms: { showsAlarms = true })
                 } else if shown == .all {
                     AllEventsPage(contractions: contractions, events: events, editContraction: { editing = $0 }, editEvent: openEvent,
                                   editCare: openCare, delete: { delete([$0]) }, addKind: addPreset, addNote: { newNote(nil) }, marks: marks)
@@ -82,16 +84,17 @@ struct LaborView: View {
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .overlay(alignment: .bottom) { toastView }
         .sheet(item: Binding(get: { editingCare.map { CareEdit(event: $0.event, isNew: $0.isNew) } }, set: { if $0 == nil { editingCare = nil } })) { item in
-            CareEditor(event: item.event, isNew: item.isNew, save: saveCare, delete: { delete([item.event.id]) })
+            CareEditor(event: item.event, isNew: item.isNew, save: saveCare, delete: { delete([item.event.id]) }, author: joinMarks?.author(of: item.event.id),
+                       birth: LaborAnalysis(profile: profile, now: .now).birth?.time)
         }
         .sheet(item: Binding(get: { editingNote.map { CareEdit(event: $0.event, isNew: $0.isNew) } }, set: { if $0 == nil { editingNote = nil } })) { item in
-            NoteEditor(event: item.event, isNew: item.isNew, save: saveCare, delete: { delete([item.event.id]) })
+            NoteEditor(event: item.event, isNew: item.isNew, save: saveCare, delete: { delete([item.event.id]) }, author: joinMarks?.author(of: item.event.id))
         }
         .sheet(item: $editing) { contraction in
-            ContractionEditor(contraction: contraction, others: contractions, save: { replace($0) }, delete: { delete([contraction.id]) })
+            ContractionEditor(contraction: contraction, others: contractions, save: { replace($0) }, delete: { delete([contraction.id]) }, author: joinMarks?.author(of: contraction.id))
         }
         .sheet(item: $editingEvent) { event in
-            LaborEventEditor(event: event, save: { new in events = events.map { $0.id == new.id ? new : $0 } }, delete: { delete([event.id]) })
+            LaborEventEditor(event: event, save: { new in events = events.map { $0.id == new.id ? new : $0 } }, delete: { delete([event.id]) }, author: joinMarks?.author(of: event.id))
         }
         .sheet(isPresented: $showsAlarms) {
             CareAlarmSheet(profile: profile, done: takeMed, undo: { [owner = profile.id] in delete([$0], from: owner, quietly: true) }, save: saveMed, delete: deleteMed)
@@ -166,13 +169,25 @@ struct LaborView: View {
     }
 
     private func tabPicker(_ shown: CareTab, born: Bool) -> some View {
-        Picker("", selection: Binding(get: { shown }, set: { tab = $0 })) {
-            Text("Labor").tag(CareTab.labor)
-            Text(born ? "Baby" : "🔒 Baby").tag(CareTab.baby)
-            Text(born ? "Mom" : "🔒 Mom").tag(CareTab.mom)
-            Text("All").tag(CareTab.all)
+        let tabs: [(CareTab, String)] = [(.labor, "Labor"), (.baby, born ? "Baby" : "🔒 Baby"), (.mom, born ? "Mom" : "🔒 Mom"), (.all, "All")]
+        return HStack(spacing: 0) {
+            ForEach(tabs, id: \.0) { item in
+                Button { withAnimation(.snappy) { tab = item.0 } } label: {
+                    Text(item.1)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(shown == item.0 ? Color.primary : Color.secondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .overlay(alignment: .bottom) {
+                            if shown == item.0 { Capsule().fill(Color.accentColor).frame(height: 3).padding(.horizontal, 10) }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(shown == item.0 ? .isSelected : [])
+            }
         }
-        .pickerStyle(.segmented)
+        .overlay(alignment: .bottom) { Divider() }
     }
 
     private var lockedBaby: some View {
@@ -184,19 +199,24 @@ struct LaborView: View {
     }
 
     private func logCare(_ kind: LaborEvent.Kind) {
-        if kind == .sleep {
-            if let open = events.last(where: { $0.kind == .sleep && $0.end == nil }) {
-                events = events.map { $0.id == open.id ? { var e = $0; e.end = .now; return e }($0) : $0 }
-                tallies += 1
-                return
-            }
-        }
         var event = LaborEvent(kind: kind, time: .now)
         if kind == .fed { event.feed = events.last { $0.kind == .fed && $0.feed != nil }?.feed }
-        events.append(event)
+        let before = events
+        events = LaborEvent.endingSleeps(in: events, at: event.time, by: kind) + [event]
         tallies += 1
         let owner = profile.id
-        withAnimation(.snappy) { toast = Toast(text: "\(kind.tileTitle) logged") { delete([event.id], from: owner, quietly: true) } }
+        let woken = Dictionary(uniqueKeysWithValues: before.filter(\.isAsleep).map { ($0.id, $0) })
+        withAnimation(.snappy) {
+            toast = Toast(text: "\(kind.tileTitle) logged") {
+                delete([event.id], from: owner, quietly: true)
+                if !woken.isEmpty { events = events.map { woken[$0.id] ?? $0 } }
+            }
+        }
+    }
+
+    private func alarmSummary(_ now: Date) -> (count: Int, next: Date?) {
+        let next = CareAlarm.rings(profile: profile, now: now).map(\.time)
+        return (next.count, next.min())
     }
 
     private func alarmsRow(_ now: Date) -> some View {
@@ -258,7 +278,7 @@ struct LaborView: View {
         if events.contains(where: { $0.id == event.id }) {
             events = events.map { $0.id == event.id ? event : $0 }
         } else {
-            events.append(event)
+            events = LaborEvent.endingSleeps(in: events, at: event.time, by: event.kind) + [event]
         }
     }
 

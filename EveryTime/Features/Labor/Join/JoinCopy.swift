@@ -9,7 +9,7 @@ enum JoinCopy {
     static let acceptFailed = "Couldn't open this invitation. Check the connection, then tap the link again."
     static let undoTitle = "Undo join"
     static let undoDetail = "Go back to your log from before joining? Activities you and others added since stay with the others."
-    static let clearAllShared = "This also deletes them on everyone's phones."
+    static let clearAllShared = "Off while shared: it would delete everything on everyone's phones. Delete activities one by one, or stop sharing first (everyone else keeps their copy)."
     static let deleteLaborShared = "This labor is shared. Deleting it stops sharing first; everyone else keeps their copy."
     static let backupOffDetail = "Your log and everyone else's copies all stay. Turn backup on again to pick up where you left off."
 

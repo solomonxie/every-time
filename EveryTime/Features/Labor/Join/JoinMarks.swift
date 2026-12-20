@@ -156,3 +156,20 @@ struct RepeatsReview: View {
         }
     }
 }
+
+/// Who logged the activity, in full; shown in the editors when two people share the log.
+struct LoggedByRow: View {
+    let author: JoinState.Person?
+
+    var body: some View {
+        if let author {
+            Section {
+                HStack(spacing: 10) {
+                    AuthorDot(person: author, size: 26)
+                    Text("Logged by \(author.isMe ? "you" : author.shownName)")
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+}

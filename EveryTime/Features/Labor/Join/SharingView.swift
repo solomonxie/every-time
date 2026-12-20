@@ -44,6 +44,8 @@ struct SharingView: View {
     @State private var inviteError: String?
     @State private var confirmsStop = false
     @State private var confirmsUndo = false
+    @State private var name = ""
+    @FocusState private var nameFocused: Bool
 
     /// Read only once the screen shows, so opening settings never starts Sharing.
     private var sync: JoinSync { JoinSync.shared }
@@ -57,6 +59,18 @@ struct SharingView: View {
             ForEach(JoinCopy.leavers(state)) { person in
                 Section { leftBanner(person) }.listRowBackground(Color.orange.opacity(0.1))
             }
+            Section {
+                TextField("Your name", text: $name)
+                    .focused($nameFocused)
+                    .textContentType(.name)
+                    .submitLabel(.done)
+                    .onSubmit { sync.rename(name) }
+            } header: {
+                Text("Your name")
+            } footer: {
+                Text("What the other person sees next to what you log.")
+            }
+            .listRowBackground(Theme.cardFill)
 
             if !backup.isEnabled || (backup.status != nil && backup.status != .ready) {
                 Section { backupGate }.listRowBackground(Color.orange.opacity(0.1))
@@ -98,6 +112,8 @@ struct SharingView: View {
         }
         .scrollContentBackground(.hidden)
         .navigationTitle("Sharing")
+        .onAppear { name = sync.myName }
+        .onDisappear { sync.rename(name) }
         .confirmationDialog("Stop sharing this log?", isPresented: $confirmsStop, titleVisibility: .visible) {
             Button("Stop sharing", role: .destructive) { Task { await sync.leave(profile.id) } }
             Button("Keep sharing", role: .cancel) {}

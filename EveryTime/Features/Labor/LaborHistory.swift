@@ -152,6 +152,7 @@ struct ContractionEditor: View {
     let others: [Contraction]
     let save: (Contraction) -> Void
     let delete: () -> Void
+    var author: JoinState.Person?
     @Environment(\.dismiss) private var dismiss
     @State private var fit: CGFloat = 520
     @State private var length: Int = 60
@@ -159,6 +160,7 @@ struct ContractionEditor: View {
     var body: some View {
         NavigationStack {
             Form {
+                LoggedByRow(author: author)
                 Section {
                     DatePicker("Started", selection: $contraction.start, in: ...Date.now, displayedComponents: [.date, .hourAndMinute])
                     if contraction.end != nil {
@@ -215,12 +217,14 @@ struct LaborEventEditor: View {
     @State var event: LaborEvent
     let save: (LaborEvent) -> Void
     let delete: () -> Void
+    var author: JoinState.Person?
     @Environment(\.dismiss) private var dismiss
     @State private var fit: CGFloat = 320
 
     var body: some View {
         NavigationStack {
             Form {
+                LoggedByRow(author: author)
                 LabeledContent("What", value: event.title)
                 DatePicker("When", selection: $event.time, in: ...Date.now, displayedComponents: [.date, .hourAndMinute])
                 Section {

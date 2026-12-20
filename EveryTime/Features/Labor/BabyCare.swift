@@ -73,6 +73,8 @@ struct CarePage: View {
     let delete: (UUID) -> Void
     var alarms: [CareAlarmKind: Date] = [:]
     var marks: JoinMarks?
+    var alarmSummary: (count: Int, next: Date?) = (0, nil)
+    var openAlarms: () -> Void = {}
 
     @State private var filter: LaborEvent.Kind?
 
@@ -84,19 +86,30 @@ struct CarePage: View {
 
     var body: some View {
         Group {
-            Text(stage.chip)
-                .font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(Color.primary, in: Capsule())
-                .foregroundStyle(Color(.systemBackground))
-            if let hint = tab == .baby ? stage.babyHint : stage.momHint {
-                Card(padding: 12) {
-                    Text(hint.title).font(.subheadline.weight(.semibold))
-                    Text(hint.detail).font(.footnote).foregroundStyle(.secondary)
+            HStack(spacing: 8) {
+                Text(stage.chip)
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(Color.primary, in: Capsule())
+                    .foregroundStyle(Color(.systemBackground))
+                Button(action: openAlarms) {
+                    Label(alarmSummary.next.map { "Alarms · next \($0.formatted(date: .omitted, time: .shortened))" } ?? "Alarms",
+                          systemImage: "alarm")
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(Color.accentColor.opacity(0.15), in: Capsule())
+                        .foregroundStyle(Color.accentColor)
                 }
+                .buttonStyle(.plain)
+                Spacer(minLength: 0)
             }
             HStack(spacing: 10) {
                 ForEach(kinds, id: \.self) { tile($0) }
+            }
+            if let hint = tab == .baby ? stage.babyHint : stage.momHint {
+                Text("\(hint.title) · \(hint.detail)")
+                    .font(.footnote).foregroundStyle(.secondary)
             }
         }
         .laborRow()
@@ -116,24 +129,35 @@ struct CarePage: View {
         }
     }
 
+    private func tap(_ kind: LaborEvent.Kind) {
+        if kind == .diaper { add(.diaper) }
+        else if kind == .sleep, let open = events.last(where: \.isAsleep) { edit(open) }
+        else { log(kind) }
+    }
+
     private func tile(_ kind: LaborEvent.Kind) -> some View {
         let past = events.filter { $0.kind == kind && $0.time <= now }
         let asleep = kind == .sleep && events.contains { $0.kind == .sleep && $0.end == nil }
         let last = past.max { ($0.end ?? $0.time) < ($1.end ?? $1.time) }
         let detail: String = {
+            if kind == .sleep {
+                if let open = events.last(where: \.isAsleep) { return "asleep " + LaborAnalysis.span(now.timeIntervalSince(open.time)) }
+                let awakeSince = events.filter { [.sleep, .fed, .diaper, .wet, .dirty].contains($0.kind) && $0.time <= now }
+                    .map { $0.end ?? $0.time }.max()
+                return awakeSince.map { "awake " + LaborAnalysis.span(now.timeIntervalSince($0)) } ?? "not yet"
+            }
             guard let last else { return "not yet" }
-            if asleep { return "tap to wake" }
             return LaborAnalysis.span(now.timeIntervalSince(last.end ?? last.time)) + " ago"
         }()
         let ring: Date? = kind == .fed ? alarms[.feed] : kind == .diaper ? alarms[.diaper] : nil
-        return Button { log(kind) } label: {
+        return Button { tap(kind) } label: {
             VStack(spacing: 4) {
                 if let ring {
                     Text("⏰ " + ring.formatted(date: .omitted, time: .shortened)).font(.caption2.weight(.semibold))
                         .padding(.horizontal, 6).padding(.vertical, 2).background(.white.opacity(0.25), in: Capsule())
                 }
                 Image(systemName: kind.symbol).font(.title)
-                Text(asleep ? "Wake" : kind.tileTitle).font(.headline)
+                Text(kind.tileTitle).font(.headline)
                 Text(detail).font(.caption).opacity(0.85)
             }
             .foregroundStyle(.white)
@@ -182,6 +206,12 @@ struct CarePage: View {
                 .background(event.kind.tint, in: Circle())
             VStack(alignment: .leading, spacing: 1) {
                 Text(event.title).font(.subheadline.weight(.medium))
+                if event.stoolNeedsDoctor(day: PostpartumStage(birth: birth, now: event.time).day) {
+                    Text("Tell the doctor").font(.caption.weight(.semibold)).foregroundStyle(.red)
+                }
+                if event.kind == .sleep, let by = event.endedBy {
+                    Text("ended by \(by == .fed ? "feed" : "diaper")").font(.caption).foregroundStyle(.secondary)
+                }
                 if let note = event.note ?? legacyNote(event) {
                     Text(note).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 } else if event.kind == .diaper, event.diaper == nil {
@@ -202,6 +232,8 @@ struct CareEditor: View {
     let isNew: Bool
     let save: (LaborEvent) -> Void
     let delete: () -> Void
+    var author: JoinState.Person?
+    var birth: Date?
     @Environment(\.dismiss) private var dismiss
 
     @State private var asleep = false
@@ -211,13 +243,11 @@ struct CareEditor: View {
     var body: some View {
         NavigationStack {
             Form {
+                LoggedByRow(author: author)
                 DatePicker("When", selection: $event.time, in: ...Date.now, displayedComponents: [.date, .hourAndMinute])
                 switch event.kind {
                 case .diaper:
-                    Picker("What was it", selection: $event.diaper) {
-                        Text("Not set").tag(LaborEvent.Diaper?.none)
-                        ForEach(LaborEvent.Diaper.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
-                    }
+                    DiaperFields(event: $event, day: birth.map { PostpartumStage(birth: $0, now: event.time).day })
                 case .sleep:
                     Toggle("Still asleep", isOn: $asleep)
                     if !asleep { DatePicker("Woke up", selection: $wake, in: event.time...Date.now, displayedComponents: [.date, .hourAndMinute]) }
@@ -267,13 +297,18 @@ struct CareEditor: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        if event.kind == .sleep { event.end = asleep ? nil : max(wake, event.time) }
+                        if event.kind == .sleep {
+                            let end = asleep ? nil : max(wake, event.time)
+                            if end != event.end { event.endedBy = nil }
+                            event.end = end
+                        }
                         save(event)
                         dismiss()
                     }
                 }
             }
             .onAppear {
+                if isNew, event.kind == .diaper, event.diaper == nil { event.diaper = .wet }
                 asleep = !isNew && event.kind == .sleep && event.end == nil
                 wake = event.end ?? .now
             }

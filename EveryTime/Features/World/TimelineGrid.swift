@@ -267,9 +267,9 @@ private struct CursorLabel: View {
         .padding(.horizontal, 8)
     }
 
-    /// Date there, then the offset from here.
+    /// Weekday and date there, then the offset from here.
     private func secondary(_ tz: TimeZone) -> String {
-        let date = cursor.formatted(Date.FormatStyle(timeZone: tz).month(.abbreviated).day())
+        let date = cursor.formatted(Date.FormatStyle(timeZone: tz).weekday(.abbreviated).month(.abbreviated).day())
         return [date, row.city.offsetLabel(at: cursor)].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 

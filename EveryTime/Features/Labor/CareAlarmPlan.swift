@@ -10,6 +10,11 @@ struct CareAlarmSettings: Codable, Equatable {
     var wakeFeed = true
     var feedOnlyAtNight = true
     var ringsAsAlarm = true
+    var sleepOn = true
+    /// Minutes since the last feed, in the first two weeks (Mayo Clinic: wake to feed after 4 h until birth weight is back).
+    var sleepNewbornGap = 240
+    /// Minutes since falling asleep for older babies; 0 is off.
+    var sleepOlderGap = 0
 }
 
 extension CareAlarmSettings {
@@ -26,20 +31,30 @@ extension CareAlarmSettings {
         wakeFeed = try c.decodeIfPresent(Bool.self, forKey: .wakeFeed) ?? wakeFeed
         feedOnlyAtNight = try c.decodeIfPresent(Bool.self, forKey: .feedOnlyAtNight) ?? feedOnlyAtNight
         ringsAsAlarm = try c.decodeIfPresent(Bool.self, forKey: .ringsAsAlarm) ?? ringsAsAlarm
+        sleepOn = try c.decodeIfPresent(Bool.self, forKey: .sleepOn) ?? sleepOn
+        sleepNewbornGap = try c.decodeIfPresent(Int.self, forKey: .sleepNewbornGap) ?? sleepNewbornGap
+        sleepOlderGap = try c.decodeIfPresent(Int.self, forKey: .sleepOlderGap) ?? sleepOlderGap
     }
 }
 
 enum CareAlarmKind: String, Codable, CaseIterable {
-    case feed, diaper
+    case feed, diaper, sleep
 
     var title: String {
         switch self {
         case .feed: "Feed"
         case .diaper: "Diaper check"
+        case .sleep: "Long sleep"
         }
     }
 
-    var symbol: String { self == .feed ? "waterbottle.fill" : "drop.fill" }
+    var symbol: String {
+        switch self {
+        case .feed: "waterbottle.fill"
+        case .diaper: "drop.fill"
+        case .sleep: "moon.zzz.fill"
+        }
+    }
 }
 
 /// When the next alarm of each kind should ring, from what was logged; nil when there is nothing to ring for.
@@ -56,6 +71,7 @@ enum CareAlarmPlan {
         let time: Date? = switch kind {
         case .feed: settings.feedOn ? feed(past, settings, birth, now, calendar) : nil
         case .diaper: settings.diaperOn ? diaper(past, settings, now, calendar) : nil
+        case .sleep: settings.sleepOn ? longSleep(past, settings, birth, now) : nil
         }
         return time.flatMap { $0 > now ? $0 : nil }
     }
@@ -83,6 +99,16 @@ enum CareAlarmPlan {
             due = due <= woke ? woke.addingTimeInterval(30 * 60) : min(due, woke.addingTimeInterval(30 * 60))
         }
         return due
+    }
+
+    /// While asleep: the feed gap (first two weeks) or the sleep length (older) is up.
+    private static func longSleep(_ events: [LaborEvent], _ s: CareAlarmSettings, _ birth: Date?, _ now: Date) -> Date? {
+        guard let open = events.filter(\.isAsleep).max(by: { $0.time < $1.time }), now.timeIntervalSince(open.time) < 24 * 3600 else { return nil }
+        let newborn = isNewborn(birth, now)
+        let gap = newborn ? s.sleepNewbornGap : s.sleepOlderGap
+        guard gap > 0 else { return nil }
+        let base = newborn ? (events.filter { $0.kind == .fed }.map(\.time).max() ?? open.time) : open.time
+        return base.addingTimeInterval(Double(gap) * 60)
     }
 
     private static func diaper(_ events: [LaborEvent], _ s: CareAlarmSettings, _ now: Date, _ calendar: Calendar) -> Date? {

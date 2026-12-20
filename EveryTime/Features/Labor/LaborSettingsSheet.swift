@@ -28,6 +28,7 @@ struct LaborSettingsSheet: View {
                 }
                 Section {
                     Button("Clear all activities in this log", role: .destructive) { confirmsClear = true }
+                        .disabled(shared)
                 } footer: {
                     Text((shared ? JoinCopy.clearAllShared + " " : "") + "Earlier iCloud Drive backups still hold it: daily ones for 7 days, monthly ones for up to 93. With backup off, it's gone for good.")
                 }
@@ -37,8 +38,6 @@ struct LaborSettingsSheet: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .confirmationDialog("Clear every activity in this log?", isPresented: $confirmsClear, titleVisibility: .visible) {
                 Button("Clear all activities", role: .destructive) { clearAll() }
-            } message: {
-                if shared { Text(JoinCopy.clearAllShared) }
             }
         }
     }
