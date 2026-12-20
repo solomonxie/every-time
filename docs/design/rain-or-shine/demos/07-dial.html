@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=390"><link rel=stylesheet href=base.css><script src=data.js></script></head><body class=dark><h1>Rain or Shine</h1><div class=city><span class="pill on">Beijing</span></div>
+<div style="position:relative;width:300px;margin:20px auto 0"><svg id=g width=300 height=170></svg><div style="position:absolute;left:0;right:0;top:70px;text-align:center"><div class=big>18%</div><div class=mut style="margin-top:6px">chance of rain, any Dec day</div></div></div>
+<div class=lbl>Next up</div>
+<div class="card row sp"><span>🌧️ Rainy season</span><b>in 197 days</b></div><div style="height:10px"></div>
+<div class="card row sp"><span>❄️ Last snow</span><b>~ Mar 8</b></div><div style="height:10px"></div>
+<div class="card row sp"><span>☀️ Sunniest month</span><b>December</b></div>
+<script>
+const p=(a,r)=>[150+r*Math.cos(a),150+r*Math.sin(a)],a0=Math.PI,a1=2*Math.PI,v=.18;
+const e=a0+(a1-a0)*v,P=(a,b,c)=>`<path d="M${p(a,120)}A120,120 0 0 1 ${p(b,120)}" stroke="${c}" stroke-width="16" fill="none" stroke-linecap="round"/>`;
+document.getElementById("g").innerHTML=P(a0,a1-.001,"rgba(255,255,255,.1)")+P(a0,e,"#3b82f6")+`<circle cx="${p(e,120)[0]}" cy="${p(e,120)[1]}" r="9" fill="#fff"/>`</script></body></html>

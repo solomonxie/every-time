@@ -1,0 +1,7 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=390"><link rel=stylesheet href=base.css><script src=data.js></script></head><body><h1>Rain or Shine</h1><div class=city><span class="pill on">Days</span><span class=pill>%</span></div>
+<div class=lbl>Days per month</div><div id=m class=card style="padding:18px 12px"></div>
+<div class="row" style="gap:16px;margin-top:12px;font-size:12px"><span><b style="color:var(--sun)">●</b> Sun</span><span><b style="color:var(--cloud)">●</b> Cloudy</span><span><b style="color:var(--rain)">●</b> Rain</span><span><b style="color:var(--snow)">●</b> Snow</span></div>
+<div class=card style="margin-top:18px"><b>July is wettest</b><div class=mut>14 rainy days, 3× January</div></div>
+<script>
+document.getElementById("m").innerHTML=MON.map((m,i)=>{const c=DIM[i]-RAIN[i]-SUN[i]-SNOW[i],k=8;
+return `<div class=row style="margin:7px 0"><span class=mut style="width:30px;font-size:12px">${m}</span><div style="display:flex;flex:1;height:18px;border-radius:9px;overflow:hidden"><i style="width:${SUN[i]/31*100}%;background:#f5a524"></i><i style="width:${c/31*100}%;background:#94a3b8"></i><i style="width:${RAIN[i]/31*100}%;background:#3b82f6"></i><i style="width:${SNOW[i]/31*100}%;background:#7dd3fc"></i></div></div>`}).join("")</script></body></html>

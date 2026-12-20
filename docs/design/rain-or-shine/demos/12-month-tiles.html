@@ -1,0 +1,6 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=390"><link rel=stylesheet href=base.css><script src=data.js></script></head><body><h1>Rain or Shine</h1><div class=city><span class="pill on">Beijing</span></div><div class=lbl>Typical weather by month</div><div id=t style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px"></div>
+<div class="row" style="gap:12px;margin-top:16px;font-size:12px" class=mut><span>☀️ mostly dry</span><span>⛅ mixed</span><span>🌧 rainy</span><span>❄️ snow</span></div>
+<script>
+document.getElementById("t").innerHTML=MON.map((m,i)=>{const r=RAIN[i]/DIM[i],ic=SNOW[i]>=3?"❄️":r>.3?"🌧":r>.15?"⛅":"☀️";
+const bg=r>.3?"#dbeafe":SNOW[i]>=3?"#e0f2fe":r>.15?"#f1f5f9":"#fef3c7";
+return `<div style="background:${bg};border-radius:20px;padding:14px 12px;height:106px;${i==11?"outline:2px solid #0f172a":""}"><div class=mut style="font-size:12px">${m}</div><div style="font-size:30px;margin:4px 0">${ic}</div><div style="font-size:12px"><b>${RAIN[i]}</b> rainy · <b>${SUN[i]}</b> sunny</div></div>`}).join("")</script></body></html>

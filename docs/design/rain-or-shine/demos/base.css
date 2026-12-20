@@ -1,0 +1,15 @@
+:root{--rain:#3b82f6;--sun:#f5a524;--snow:#7dd3fc;--cloud:#94a3b8;--bg:#fff;--fg:#0f172a;--mut:#64748b;--card:rgba(15,23,42,.05)}
+*{box-sizing:border-box;margin:0}
+html,body{width:390px;min-height:844px;background:var(--bg);color:var(--fg);font:15px -apple-system,"SF Pro Rounded",system-ui,sans-serif}
+body{padding:56px 20px 40px}
+h1{font-size:34px;font-weight:800;letter-spacing:-.02em}
+.lbl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:22px 0 8px}
+.card{background:var(--card);border-radius:22px;padding:16px}
+.big{font:200 56px/1 ui-rounded,-apple-system,sans-serif;letter-spacing:-.03em}
+.mut{color:var(--mut)}.row{display:flex;align-items:center;gap:10px}.sp{justify-content:space-between}
+.pill{display:inline-block;padding:6px 12px;border-radius:99px;background:var(--card);font-size:13px}
+.pill.on{background:var(--fg);color:var(--bg)}
+.city{display:flex;gap:8px;margin:10px 0 0}
+.tabbar{position:fixed;left:0;right:0;bottom:0;height:78px;background:inherit;border-top:1px solid rgba(128,128,128,.2)}
+.dark{--bg:#0b1220;--fg:#e8eefc;--mut:#8b9ab8;--card:rgba(255,255,255,.07)}
+svg{display:block}

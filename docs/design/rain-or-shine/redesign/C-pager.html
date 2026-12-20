@@ -1,0 +1,4 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=common.css><script src=data.js></script><script src=common.js></script></head><body><div class="ph" id=a></div><div class=ph id=b></div><script>
+const chips=sel=>`<div class=row style="gap:6px;overflow:hidden;margin:6px 0 12px">${MON.map((m,i)=>`<span class=pill style="${i==sel?"background:var(--fg);color:var(--bg)":"background:"+TINT(i)}">${ICON(i)} ${m}</span>`).join("")}</div>`;
+const pg=(mi,snow)=>head()+chips(mi)+sum(mi)+seg("Rain","Snow",snow)+`<div style="height:10px"></div>`+cal(mi,snow,{h:52})+legend(snow)+peak(mi,snow);
+a.innerHTML=pg(6,0);b.innerHTML=pg(11,1)</script></body></html>

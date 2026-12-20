@@ -1,0 +1,4 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=common.css><script src=data.js></script><script src=common.js></script></head><body><div class=ph id=a></div><div class=ph id=b></div><script>
+const curve=mi=>{const W=350,H=70,pts=Array.from({length:DIM[mi]},(_,d)=>[d/(DIM[mi]-1)*W,H-chance(mi,d+1,0)/.7*H]);return`<svg width=${W} height=${H+6}><path d="M0,${H} ${pts.map(p=>"L"+p)} L${W},${H}Z" fill="rgba(59,130,246,.3)"/><path d="M${pts.map(p=>p.join(",")).join(" L")}" fill=none stroke="#3b82f6" stroke-width=2.5 /></svg>`};
+a.innerHTML=head()+banners()+`<div class=lbl>Typical weather by month</div>`+tiles(11)+`<p class=mut style="font-size:12px;margin-top:12px">Tap a month for each day.</p>`;
+b.innerHTML=head("July")+sum(6)+curve(6)+`<div style="height:8px"></div>`+cal(6,0,{h:46})+legend(0)+peak(6,0)</script></body></html>

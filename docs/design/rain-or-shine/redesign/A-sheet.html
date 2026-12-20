@@ -1,0 +1,3 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=common.css><script src=data.js></script><script src=common.js></script></head><body><div class=ph id=a></div><div class=ph id=b></div><script>
+a.innerHTML=head()+banners()+`<div class=lbl>Typical weather by month</div>`+tiles(11)+`<p class=mut style="font-size:12px;margin-top:12px">Tap a month for each day. Last 5 years.</p>`;
+b.innerHTML=a.innerHTML+`<div class=dim></div><div class=sheet><div class=grab></div><div class="row sp"><b style="font-size:18px">July</b><span class=mut>Done</span></div>${sum(6)}${seg("Rain","Snow",0)}<div style="height:10px"></div>${cal(6,0)}${legend(0)}${peak(6,0)}</div>`</script></body></html>

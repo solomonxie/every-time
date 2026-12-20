@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=390"><link rel=stylesheet href=base.css><script src=data.js></script></head><body><h1>Rain or Shine</h1><p class=mut style="margin-top:4px">Beijing · based on 2021–2025</p>
+<div class=lbl>Your year</div><div id=b></div>
+<div class=lbl>Seasons</div>
+<div class="card row" style="margin-bottom:10px"><div style="width:6px;height:44px;border-radius:9px;background:var(--rain)"></div><div><b>Rainy season</b><div class=mut>Jun 22 – Aug 28</div></div><div class=big style="font-size:26px;margin-left:auto">68d</div></div>
+<div class="card row" style="margin-bottom:10px"><div style="width:6px;height:44px;border-radius:9px;background:var(--sun)"></div><div><b>Sunniest stretch</b><div class=mut>Sep 20 – Nov 15</div></div><div class=big style="font-size:26px;margin-left:auto">56d</div></div>
+<div class="card row"><div style="width:6px;height:44px;border-radius:9px;background:var(--snow)"></div><div><b>Snow season</b><div class=mut>First ≈ Nov 29 · Last ≈ Mar 8</div></div></div>
+<script>
+let s="<div style=\"position:relative;height:56px;border-radius:14px;overflow:hidden;background:#fde9b8\">";
+const seg=(a,b,c)=>`<div style="position:absolute;top:0;bottom:0;left:${a/3.65}%;width:${(b-a)/3.65}%;background:${c}"></div>`;
+s+=seg(doy(5,22),doy(7,28),"#3b82f6")+seg(doy(7,28),doy(8,20),"#cbd5e1")+seg(doy(10,25),365,"#bae6fd")+seg(0,70,"#bae6fd")+`<div style="position:absolute;left:${TODAY/3.65}%;top:0;bottom:0;width:2px;background:#0f172a"></div></div>`;
+s+="<div class=row style=\"justify-content:space-between;font-size:11px;color:#64748b;margin-top:6px\">"+MON.map(m=>`<span>${m[0]}</span>`).join("")+"</div>";
+document.getElementById("b").innerHTML=s</script></body></html>

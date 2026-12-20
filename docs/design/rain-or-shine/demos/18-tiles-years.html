@@ -1,0 +1,6 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=390"><link rel=stylesheet href=base.css><script src=data.js></script></head><body><h1>Rain or Shine</h1><div class=city><span class="pill on">Beijing</span></div><div class=lbl>Rainy days · by year</div><div id=t class=card style="padding:12px 10px"></div>
+<div class="row" style="gap:12px;margin-top:12px;font-size:11px"><span class=mut>Fewer</span><i style="flex:1;height:8px;border-radius:9px;background:linear-gradient(90deg,#eff6ff,#3b82f6)"></i><span class=mut>More</span></div>
+<div class=card style="margin-top:16px">Every year Jul–Aug has <b>10+</b> rainy days. 2023 was the wettest.</div>
+<script>
+const Y=[2021,2022,2023,2024,2025],r=rng(11);
+document.getElementById("t").innerHTML="<div class=row style=\"gap:3px;margin-left:34px\">"+MON.map(m=>`<span style="flex:1;font-size:9px;text-align:center" class=mut>${m[0]}</span>`).join("")+"</div>"+Y.map(y=>`<div class=row style="gap:3px;margin:3px 0"><span class=mut style="width:31px;font-size:10px">${y}</span>${RAIN.map(v=>{const n=Math.max(0,Math.round(v+(r()-.5)*5));return `<i style="flex:1;aspect-ratio:.7;border-radius:5px;background:rgba(59,130,246,${.06+n/16*.94})"></i>`}).join("")}</div>`).join("")</script></body></html>

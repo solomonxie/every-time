@@ -1,0 +1,8 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=390"><link rel=stylesheet href=base.css><script src=data.js></script></head><body><h1>Rain or Shine</h1><div class=city><span class="pill on">Rain</span><span class=pill>Sun</span><span class=pill>Snow</span></div>
+<div class=lbl>Chance of rain · each day, 5-year average</div><div id=h class=card style="padding:12px"></div>
+<div class="row sp mut" style="font-size:11px;margin-top:10px"><span>Dry</span><div style="flex:1;height:8px;margin:0 8px;border-radius:9px;background:linear-gradient(90deg,#eef4ff,#3b82f6,#1e3a8a)"></div><span>Wet</span></div>
+<div class=card style="margin-top:20px"><div class=mut style="font-size:12px">WETTEST WEEKS</div><div style="font-size:22px;font-weight:700;margin-top:4px">Jul 8 – Aug 5</div><div class=mut>about 1 in 2 days rain</div></div>
+<script>
+document.getElementById("h").innerHTML=MON.map((m,mi)=>{let c="";for(let d=0;d<31;d++){if(d>=DIM[mi]){c+="<i style='flex:1'></i>";continue}
+const p=Math.min(1,pRain(doy(mi,d))*2.3);c+="<i style='flex:1;aspect-ratio:1;border-radius:2px;background:rgba(59,130,246,"+(.07+p*.93)+")'></i>"}
+return "<div class=row style='gap:1.5px;margin:2.5px 0'><span class=mut style='width:28px;font-size:10px'>"+m+"</span>"+c+"</div>"}).join("")</script></body></html>

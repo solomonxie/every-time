@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=390"><link rel=stylesheet href=base.css><script src=data.js></script></head><body><h1>Rain or Shine</h1><p class=mut style="margin-top:4px">Chance of rain through the year · Beijing</p>
+<div id=c class=card style="margin-top:18px;padding:14px 8px 8px"></div>
+<div class="row" style="margin-top:16px;gap:8px;flex-wrap:wrap"><span class=pill>🌧 Jun 22 – Aug 28</span><span class=pill>☀️ Sep 20 – Nov 15</span><span class=pill>❄️ Nov 29 first</span></div>
+<div class=card style="margin-top:16px"><div class=mut style="font-size:12px">PEAK</div><div style="font-size:26px;font-weight:700">Jul 24 · 52% chance</div></div>
+<script>
+const W=334,Hh=200,pts=Array.from({length:365},(_,i)=>[i/364*W,Hh-20-pRain(i)*2.2*(Hh-50)]);
+const d="M0,"+(Hh-20)+" "+pts.map(q=>"L"+q).join(" ")+` L${W},${Hh-20}Z`;
+let s=`<svg width="${W}" height="${Hh}"><defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#3b82f6" stop-opacity=".05"/></linearGradient></defs>`;
+s+=`<rect x="${WET[0][0]/365*W}" y="0" width="${(WET[0][1]-WET[0][0])/365*W}" height="${Hh-20}" fill="#3b82f6" opacity=".1"/><path d="${d}" fill="url(#gr)"/>`;
+s+=`<line x1="${TODAY/365*W}" x2="${TODAY/365*W}" y1="0" y2="${Hh-20}" stroke="#0f172a" stroke-dasharray="3"/>`;
+MON.forEach((m,i)=>s+=`<text x="${(doy(i,15))/365*W}" y="${Hh-4}" font-size="10" fill="#64748b" text-anchor="middle">${m[0]}</text>`);
+document.getElementById("c").innerHTML=s+"</svg>"</script></body></html>

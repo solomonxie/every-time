@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=390"><link rel=stylesheet href=base.css><script src=data.js></script></head><body class=dark><h1>Rain or Shine</h1><div class="city"><span class="pill on">Beijing</span><span class=pill>2021–2025</span></div>
+<div id=r style="margin:14px auto 0"></div>
+<div class=card style="margin-top:6px"><div class=mut style="font-size:12px">TODAY · DEC 7</div><div class=big style="font-size:40px;margin-top:4px">Dry &amp; sunny</div><div class=mut style="margin-top:6px">First snow usually <b style="color:var(--snow)">Nov 4 – Dec 12</b></div></div>
+<script>
+const R=document.getElementById("r");let s="<svg width=350 height=350 viewBox=\"-175 -175 350 350\">";
+MON.forEach((m,i)=>{const a0=i/12*2*Math.PI-Math.PI/2,a1=(i+1)/12*2*Math.PI-Math.PI/2-.03;
+ const arc=(r1,r2,c,o)=>{const p=(r,a)=>[r*Math.cos(a),r*Math.sin(a)];const A=p(r2,a0),B=p(r2,a1),C=p(r1,a1),D=p(r1,a0);
+ return `<path d="M${A}A${r2},${r2} 0 0 1 ${B}L${C}A${r1},${r1} 0 0 0 ${D}Z" fill="${c}" opacity="${o}"/>`};
+ s+=arc(104,104+RAIN[i]*3.6,"#3b82f6",.95)+arc(94,100,"#f5a524",SUN[i]/20);
+ if(SNOW[i])s+=arc(70,70+SNOW[i]*4,"#7dd3fc",.9);
+ const am=(a0+a1)/2;s+=`<text x="${158*Math.cos(am)}" y="${158*Math.sin(am)+4}" fill="#8b9ab8" font-size="11" text-anchor="middle">${m}</text>`});
+const a=(TODAY/365)*2*Math.PI-Math.PI/2;s+=`<line x1="0" y1="0" x2="${88*Math.cos(a)}" y2="${88*Math.sin(a)}" stroke="#fff" stroke-width="2"/><circle r="4" fill="#fff"/>`;
+s+="</svg>";R.innerHTML=s</script></body></html>

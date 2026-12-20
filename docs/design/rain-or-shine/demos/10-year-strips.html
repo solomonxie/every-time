@@ -1,0 +1,7 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=390"><link rel=stylesheet href=base.css><script src=data.js></script></head><body><h1>Rain or Shine</h1><p class=mut style="margin-top:4px">Every year, day by day · Beijing</p>
+<div id=y style="margin-top:22px"></div><div class="row sp mut" style="font-size:11px;margin:4px 0 0 36px"><span>Jan</span><span>Apr</span><span>Jul</span><span>Oct</span><span>Dec</span></div>
+<div class="card" style="margin-top:20px">The blue block moves around, but <b>July–August</b> is wet every year.</div>
+<script>
+const col={rain:"#3b82f6",cloud:"#cbd5e1",sun:"#fbbf24"};
+document.getElementById("y").innerHTML=[2021,2022,2023,2024,2025].map(y=>{const d=daily(y);
+return `<div class=row style="margin:10px 0;gap:6px"><span class=mut style="width:30px;font-size:11px">${y}</span><div style="display:flex;flex:1;height:34px;border-radius:8px;overflow:hidden">${d.map(k=>`<i style="flex:1;background:${col[k]}"></i>`).join("")}</div></div>`}).join("")</script></body></html>

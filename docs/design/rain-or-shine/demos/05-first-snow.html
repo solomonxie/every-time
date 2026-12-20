@@ -1,0 +1,8 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=390"><link rel=stylesheet href=base.css><script src=data.js></script></head><body class=dark><h1>First snow</h1><p class=mut style="margin-top:4px">Beijing</p>
+<div class="card" style="margin-top:18px;text-align:center;padding:26px 16px"><div class=mut style="font-size:12px;letter-spacing:.1em">USUALLY AROUND</div><div class=big style="margin:8px 0;color:var(--snow)">Nov 29</div><div class=mut>Range Nov 4 – Dec 12 · 5 winters</div></div>
+<div class=lbl>Each winter</div><div id=d class=card style="padding:20px 16px"></div>
+<div class=card style="margin-top:14px" ><div class=row sp><span>❄️ This winter</span><b style="margin-left:auto">Not yet · day 7 Dec</b></div></div>
+<script>
+const lo=doy(9,25),hi=doy(11,31),pos=d=>(d-lo)/(hi-lo)*100;
+const days={"Nov 4":doy(10,4),"Nov 7":doy(10,7),"Nov 29":doy(10,29),"Dec 1":doy(11,1),"Dec 12":doy(11,12)};
+document.getElementById("d").innerHTML=FIRST_SNOW.map(([y,d])=>`<div class=row style="margin:12px 0"><span class=mut style="width:40px">${y}</span><div style="position:relative;flex:1;height:2px;background:rgba(255,255,255,.15)"><i style="position:absolute;left:${pos(days[d]??0)}%;top:-8px;width:18px;height:18px;border-radius:9px;background:#7dd3fc;margin-left:-9px"></i></div><span style="width:50px;text-align:right;font-size:12px">${d}</span></div>`).join("")+`<div class="row sp mut" style="font-size:11px;margin-left:40px"><span>Oct 25</span><span>Nov 15</span><span>Dec 31</span></div>`</script></body></html>
