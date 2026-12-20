@@ -1,7 +1,7 @@
 # Backup
 
 All user data is small Codable JSON in UserDefaults (`@Stored`), plus plain `@AppStorage` values (Bool, number, String). Backed up = every key with prefix
-`world.` `calendar.` `timers.` `sleep.` `tools.` `app.` `boards.` (`BackupSnapshot.keyPrefixes`; board cards live in Reminders, only board settings here) — new keys travel automatically.
+`world.` `calendar.` `timers.` `sleep.` `tools.` `app.` `boards.` `care.` (`BackupSnapshot.keyPrefixes`; board cards live in Reminders, only board settings here) — new keys travel automatically.
 Except `BackupSnapshot.deviceKeys` (running nap, its system alarm id, Health asked, live timers): never saved, restored or cleared.
 Same for `<key>.corrupt` (bytes `StoreCodec` set aside because they no longer decode).
 
@@ -10,9 +10,9 @@ Same for `<key>.corrupt` (bytes `StoreCodec` set aside because they no longer de
 | Tier | Where | When | Retention |
 |---|---|---|---|
 | 1. This iPhone (`LocalBackups`) | app Documents → Files → On My iPhone → Every Time | app-background, max hourly, only if changed; before every import/restore | `BackupRetention` |
-| 2. iCloud Drive (`CloudDrive`, `AutoBackup`) | `iCloud.com.example.everytime/Documents` → Files → iCloud Drive → Every Time | one switch; flip-on at once; foreground/background, max hourly, only if changed; "Back up now" | `BackupRetention` |
+| 2. iCloud Drive (`CloudDrive`, `AutoBackup`) | `iCloud.com.example.everytime/Documents` → Files → iCloud Drive → Every Time | one switch, on by default; flip-on at once; foreground/background, max hourly, only if changed; "Back up now" | `BackupRetention` |
 
-- Retention (`BackupRetention`): all from the last 48 h, newest per day for 14 days, newest per month for a year, always the newest 3; foreign files never touched.
+- Retention (`BackupRetention`): all from the last 48 h, newest per day for 7 days, newest per month for 93 days, always the newest 3; foreign files never touched.
 - Every save is its own timestamped file — nothing overwrites an earlier backup.
 - Writes verified by reading back before pruning; iCloud writes/deletes go through `NSFileCoordinator`.
 - Change gate = SHA-256 of the snapshot entries, recorded only after a verified write. Empty snapshots never written.

@@ -25,7 +25,7 @@ final class AutoBackup: ObservableObject {
     @Published private(set) var isBackingUp = false
 
     private init() {
-        isEnabled = UserDefaults.standard.bool(forKey: Self.enabledKey)
+        isEnabled = UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true
         lastBackupAt = UserDefaults.standard.object(forKey: Self.lastAtKey) as? Date
     }
 

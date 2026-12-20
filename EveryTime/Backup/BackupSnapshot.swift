@@ -18,9 +18,11 @@ enum BackupError: LocalizedError {
 /// Keys are picked by prefix so new keys travel automatically.
 struct BackupSnapshot {
     static let currentVersion = 1
-    static let keyPrefixes = ["world.", "calendar.", "timers.", "sleep.", "tools.", "app.", "boards."]
-    /// State of this device right now, never carried or replaced: a running nap, its system alarm, Health access, live timers.
-    static let deviceKeys: Set<String> = ["sleep.nap.active", "sleep.nap.alarm.system", "sleep.health.asked", TimerStore.liveKey]
+    static let keyPrefixes = ["world.", "calendar.", "timers.", "sleep.", "tools.", "app.", "boards.", "care."]
+    /// State of this device right now, never carried or replaced: a running nap, its system alarm, Health access, live timers, care alarm ids.
+    static let deviceKeys: Set<String> = ["sleep.nap.active", "sleep.nap.alarm.system", "sleep.health.asked", TimerStore.liveKey,
+                                          CareAlarm.scheduledKey, JoinPerson.key,
+                                          JoinCloudStore.privateStateKey, JoinCloudStore.sharedStateKey, JoinSync.lastSyncKey]
     static let fileName = "snapshot.json"
 
     var version = currentVersion

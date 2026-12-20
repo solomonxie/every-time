@@ -1,11 +1,11 @@
 import Foundation
 
-/// Which archives to keep: everything from the last 48 h, the newest of each day for 14 days,
-/// the newest of each month for a year, and always the newest 3. Names that aren't ours are never touched.
+/// Which archives to keep: everything from the last 48 h, the newest of each day for 7 days,
+/// the newest of each month for 93 days, and always the newest 3. Names that aren't ours are never touched.
 enum BackupRetention {
     static let recent: TimeInterval = 48 * 3600
-    static let dailyFor: TimeInterval = 14 * 86_400
-    static let monthlyFor: TimeInterval = 366 * 86_400
+    static let dailyFor: TimeInterval = 7 * 86_400
+    static let monthlyFor: TimeInterval = 93 * 86_400
     static let alwaysKept = 3
 
     static func expired<Names: Sequence<String>>(_ names: Names, now: Date = .now, calendar: Calendar = .current) -> [String] {

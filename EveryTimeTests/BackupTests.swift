@@ -16,6 +16,8 @@ struct BackupSnapshotTests {
         #expect(!BackupSnapshot.isBackedUp("worldcities"))
         #expect(!BackupSnapshot.isBackedUp("sleep.nap.alarm.system"))
         #expect(!BackupSnapshot.isBackedUp("sleep.nap.active"))
+        #expect(!BackupSnapshot.isBackedUp("care.alarm.scheduled"))
+        #expect(BackupSnapshot.isBackedUp("care.alarm.settings"))
     }
 
     @Test func jsonRoundTrip() throws {
@@ -245,19 +247,19 @@ struct BackupRetentionTests {
         let morning = names((3..<20).map { calendar.date(byAdding: .day, value: -$0, to: date(2026, 9, 26, 9))! })
         let evening = names((3..<20).map { calendar.date(byAdding: .day, value: -$0, to: date(2026, 9, 26, 21))! })
         let expired = Set(BackupRetention.expired(morning + evening, now: now, calendar: calendar))
-        // Within 14 days only the evening (newest) copy of each day stays; the newest 3 include one morning.
-        #expect(expired.isSuperset(of: morning[1..<11]))
+        // Within 7 days only the evening (newest) copy of each day stays; the newest 3 include one morning.
+        #expect(expired.isSuperset(of: morning[1..<4]))
         #expect(!expired.contains(morning[0]))
-        #expect(expired.isDisjoint(with: evening.prefix(11)))
-        // Past 14 days September's newest is already kept, so older days go.
-        #expect(expired.isSuperset(of: evening.suffix(from: 12)))
+        #expect(expired.isDisjoint(with: evening.prefix(4)))
+        // Past 7 days September's newest is already kept, so older days go.
+        #expect(expired.isSuperset(of: evening.suffix(from: 5)))
     }
 
-    @Test func keepsNewestOfEachMonthForAYear() {
+    @Test func keepsNewestOfEachMonthForThreeMonths() {
         let calendar = gregorian()
         let monthly = names((1...14).map { calendar.date(byAdding: .month, value: -$0, to: now)! })
         let expired = BackupRetention.expired(monthly, now: now, calendar: calendar)
-        #expect(Set(expired) == Set(monthly.suffix(2)))
+        #expect(Set(expired) == Set(monthly.suffix(11)))
     }
 
     @Test func alwaysKeepsNewestThreeAndIgnoresForeignFiles() {
