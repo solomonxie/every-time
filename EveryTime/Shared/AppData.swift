@@ -35,8 +35,11 @@ enum AppData {
         ActivityLog.migrateRepeats()
         LaborStore.migrate()
         guard drivesSystem else { return }
+        // Joined labors carry on over the restored data; JoinSync is only created when there is something to join.
+        if !isTestHost, UserDefaults.standard.bool(forKey: JoinSync.enabledKey) || JoinSync.hasGroups(in: .standard) { JoinSync.shared.reload() }
         NotificationBudget.refresh()
         NapAlarm.restore()
+        Task { await CareAlarm.replan() }
         GlancePublisher.shared.publish()
     }
 }

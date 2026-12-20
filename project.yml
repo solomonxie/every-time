@@ -46,9 +46,12 @@ targets:
         NSCalendarsFullAccessUsageDescription: Finds events in your calendar to mark as important and adds lunar events.
         NSHealthShareUsageDescription: Shows your past nights of sleep from the Health app.
         NSHealthUpdateUsageDescription: Every Time never writes to the Health app. It only reads your sleep.
+        NSLocationWhenInUseUsageDescription: Finds the weather history for where you are.
         NSAlarmKitUsageDescription: Wakes you at the end of a nap, even in silent mode.
         # Keeps a nap alarm able to ring through the silent switch while the app is in the background.
-        UIBackgroundModes: [audio]
+        # remote-notification: CloudKit pushes for Joining (JoinSync).
+        UIBackgroundModes: [audio, remote-notification]
+        CKSharingSupported: true
         # Read at runtime (AppIdentifier) so the source never hardcodes the bundle id.
         AppGroupIdentifier: group.$(APP_BUNDLE_ID)
         ICloudContainerIdentifier: iCloud.$(APP_BUNDLE_ID)
@@ -63,7 +66,9 @@ targets:
       path: EveryTime/EveryTime.entitlements
       properties:
         com.apple.developer.icloud-container-identifiers: [iCloud.$(APP_BUNDLE_ID)]
-        com.apple.developer.icloud-services: [CloudDocuments]
+        com.apple.developer.icloud-services: [CloudDocuments, CloudKit]
+        # Export for the App Store signs this as production.
+        aps-environment: development
         com.apple.developer.ubiquity-container-identifiers: [iCloud.$(APP_BUNDLE_ID)]
         com.apple.security.application-groups: [group.$(APP_BUNDLE_ID)]
         com.apple.developer.healthkit: true

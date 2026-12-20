@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Every tool in the app; any 1–4 can be pinned to the tab bar, all are listed in More.
 enum AppTool: String, CaseIterable, Identifiable, Hashable {
-    case world, worldMap, sleep, whatDid, feeling, jetLag, lunar
+    case world, worldMap, sleep, whatDid, feeling, jetLag, lunar, weather
     case stopwatch, interview, rehearsal, leetcode, work, countdown, labor
     case since, onThisDay, unixTime, converter, cron
 
@@ -23,7 +23,7 @@ enum AppTool: String, CaseIterable, Identifiable, Hashable {
 
     var group: Group {
         switch self {
-        case .world, .worldMap, .whatDid, .feeling, .lunar: .main
+        case .world, .worldMap, .whatDid, .feeling, .lunar, .weather: .main
         case .sleep, .jetLag: .sleep
         case .stopwatch, .interview, .rehearsal, .leetcode, .work, .countdown, .labor: .timers
         case .since, .onThisDay: .dates
@@ -40,6 +40,7 @@ enum AppTool: String, CaseIterable, Identifiable, Hashable {
         case .feeling: "Feeling"
         case .jetLag: "Jet lag planner"
         case .lunar: "Lunar"
+        case .weather: "Historical weather"
         case .stopwatch: "Stopwatch"
         case .interview: "Interview"
         case .rehearsal: "Rehearsal"
@@ -80,6 +81,7 @@ enum AppTool: String, CaseIterable, Identifiable, Hashable {
         case .feeling: "face.smiling"
         case .jetLag: "airplane"
         case .lunar: "calendar"
+        case .weather: "cloud.sun.rain"
         case .stopwatch: "stopwatch"
         case .interview: "mic"
         case .rehearsal: "arrow.counterclockwise"
@@ -106,6 +108,7 @@ enum AppTool: String, CaseIterable, Identifiable, Hashable {
         case .feeling: FeelingView()
         case .jetLag: JetLagTripsView()
         case .lunar: LunarCalendarView()
+        case .weather: RainOrShineView()
         case .stopwatch, .interview, .rehearsal, .leetcode: TimerToolView(tool: self)
         case .work: WorkTimerView()
         case .countdown: CountdownListView()

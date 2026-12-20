@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct EveryTimeApp: App {
+    @UIApplicationDelegateAdaptor(JoinAppDelegate.self) private var joinDelegate
     @Environment(\.scenePhase) private var scenePhase
     @State private var timers = TimerStore()
     @AppStorage(AppData.demoKey, store: .standard) private var demoOn = false
@@ -24,6 +25,7 @@ struct EveryTimeApp: App {
                 ContentView()
                     .environment(timers)
                     .timerAlarms(timers)
+                    .joinInvitations()
                     .defaultAppStorage(AppData.defaults)
                     .id(demoOn)
                     .task { await FirstRunRestore.runIfNeeded() }
@@ -41,6 +43,8 @@ struct EveryTimeApp: App {
                 NotificationBudget.refresh()
                 NapAlarm.reconcile()
                 NapAlarm.restore()
+                Task { await CareAlarm.replan() }
+                if UserDefaults.standard.bool(forKey: JoinSync.enabledKey) { Task { await JoinSync.shared.refresh() } }
             case .background:
                 LocalBackups.runIfDue()
                 AutoBackup.shared.backUpInBackground()

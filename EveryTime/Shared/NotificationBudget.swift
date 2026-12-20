@@ -7,11 +7,12 @@ enum NotificationBudget {
     nonisolated static let systemCap = 64
 
     enum Feature: CaseIterable {
-        case nap, windDown, napReminder, timer, activity, countdown, event, lunar, jetLag
+        case nap, care, windDown, napReminder, timer, activity, countdown, event, lunar, jetLag
 
         var prefix: String {
             switch self {
             case .nap: "nap."
+            case .care: "care.alarm."
             case .windDown: "sleep.winddown"
             case .napReminder: "sleep.napreminder."
             case .timer: "timer."
@@ -23,10 +24,11 @@ enum NotificationBudget {
             }
         }
 
-        /// Held even when unused, so a nap, wind-down or timer always fits.
+        /// Held even when unused, so a nap, care alarm, wind-down or timer always fits.
         var reserve: Int {
             switch self {
             case .nap: 9
+            case .care: 4
             case .windDown: 1
             case .timer: 2
             default: 0
@@ -43,8 +45,8 @@ enum NotificationBudget {
             }
         }
 
-        /// The nap chain is scheduled by `NapAlarm`; the budget only holds its slots.
-        var isManaged: Bool { self != .nap }
+        /// The nap chain (`NapAlarm`) and care fallbacks (`CareAlarm`) schedule themselves; the budget only holds their slots.
+        var isManaged: Bool { self != .nap && self != .care }
 
         static func managing(_ id: String) -> Bool {
             allCases.contains { $0.isManaged && id.hasPrefix($0.prefix) }
@@ -113,10 +115,10 @@ enum NotificationBudget {
         asking = asking || requestingAuthorization
         queue.enqueue { token in
             let center = UNUserNotificationCenter.current()
-            let now = Date.now
-            let kept = allocate(wanted(now: now))
             let pending = await center.pendingNotificationRequests().map(parse)
             guard queue.isCurrent(token) else { return }
+            let now = Date.now
+            let kept = allocate(wanted(now: now), capacity: capacity(pending: pending.map(\.id)))
             let change = diff(pending: pending, wanted: kept, now: now)
             center.removePendingNotificationRequests(withIdentifiers: change.remove)
             guard !change.add.isEmpty else { return }
@@ -139,6 +141,17 @@ enum NotificationBudget {
             + ImportantEventNotifications.wanted(now: now)
             + LunarNotifications.wanted(now: now)
             + JetLagNotifications.wanted(now: now)
+    }
+
+    /// What's left for managed features: unmanaged requests past their reserve, or of no feature, take slots too.
+    nonisolated static func capacity(pending ids: [String], cap: Int = systemCap) -> Int {
+        var counts: [Feature: Int] = [:]
+        var unknown = 0
+        for id in ids {
+            if let feature = Feature.allCases.first(where: { id.hasPrefix($0.prefix) }) { counts[feature, default: 0] += 1 } else { unknown += 1 }
+        }
+        let over = Feature.allCases.filter { !$0.isManaged }.map { max(0, (counts[$0] ?? 0) - $0.reserve) }.reduce(0, +)
+        return max(0, cap - over - unknown)
     }
 
     /// Reserved features first, then each feature's minimum, then the soonest of the rest.
