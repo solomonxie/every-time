@@ -83,7 +83,7 @@ struct SharingView: View {
                 Text("Baby · \(profile.name)")
             } footer: {
                 let lines = [inviteError ?? JoinCopy.pauseLine(backup.isEnabled ? state.pauseReason : nil),
-                             state.isJoined ? JoinCopy.lastSynced(state.lastSynced) : nil, JoinCopy.footer].compactMap { $0 }
+                             state.isJoined ? JoinCopy.lastSynced(state.lastSynced, received: state.lastReceived) : nil, JoinCopy.footer].compactMap { $0 }
                 if !lines.isEmpty { Text(lines.joined(separator: "\n")) }
             }
             .listRowBackground(Theme.cardFill)

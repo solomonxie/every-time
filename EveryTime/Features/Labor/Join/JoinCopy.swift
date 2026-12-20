@@ -18,8 +18,11 @@ enum JoinCopy {
         return person.shownName
     }
 
-    static func lastSynced(_ date: Date?) -> String? {
-        date.map { "Last synced \(time($0))" }
+    static func lastSynced(_ date: Date?, received: Int? = nil) -> String? {
+        guard let date else { return nil }
+        let base = "Last synced \(time(date))"
+        guard let received else { return base }
+        return base + " · last update brought \(received) new"
     }
 
     static func firstName(_ person: JoinState.Person) -> String {

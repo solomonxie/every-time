@@ -45,7 +45,9 @@ struct EveryTimeApp: App {
                 NapAlarm.restore()
                 Task { await CareAlarm.replan() }
                 if UserDefaults.standard.bool(forKey: JoinSync.enabledKey) { Task { await JoinSync.shared.refresh() } }
+                JoinSync.shared.startPolling()
             case .background:
+                JoinSync.shared.stopPolling()
                 LocalBackups.runIfDue()
                 AutoBackup.shared.backUpInBackground()
             default:

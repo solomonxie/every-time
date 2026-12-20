@@ -12,6 +12,7 @@ final class JoinSync {
     nonisolated static let groupsKey = "care.join.groups"
     nonisolated static let nameKey = "care.join.name"
     nonisolated static let lastSyncKey = "care.join.lastSync"
+    nonisolated static let lastCountKey = "care.join.lastCount"
     /// Declined zones; this device only.
     nonisolated static let zonesKey = "join.zones"
 
@@ -58,6 +59,21 @@ final class JoinSync {
         var persons: Set<String> = []
         var lastSynced: Date?
         var leftAt: Date?
+
+        init(zone: JoinZone, name: String? = nil, url: URL? = nil, persons: Set<String> = [], lastSynced: Date? = nil, leftAt: Date? = nil) {
+            self.zone = zone; self.name = name; self.url = url; self.persons = persons
+            self.lastSynced = lastSynced; self.leftAt = leftAt
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            zone = try c.decode(JoinZone.self, forKey: .zone)
+            name = try? c.decodeIfPresent(String.self, forKey: .name)
+            url = try? c.decodeIfPresent(URL.self, forKey: .url)
+            persons = (try? c.decodeIfPresent(Set<String>.self, forKey: .persons)) ?? []
+            lastSynced = try? c.decodeIfPresent(Date.self, forKey: .lastSynced)
+            leftAt = try? c.decodeIfPresent(Date.self, forKey: .leftAt)
+        }
     }
 
     struct Pending {
@@ -95,6 +111,7 @@ final class JoinSync {
     private(set) var groups: [Group]
     private(set) var pending: Pending?
     private(set) var lastSynced: Date?
+    private(set) var lastReceivedCount: Int?
     private(set) var isRunning = false
     private(set) var isAccepting = false
     private(set) var isCombining = false
@@ -135,9 +152,10 @@ final class JoinSync {
         isEnabled = defaults.bool(forKey: Self.enabledKey)
         myName = defaults.string(forKey: Self.nameKey) ?? ""
         lastSynced = defaults.object(forKey: Self.lastSyncKey) as? Date
+        lastReceivedCount = defaults.object(forKey: Self.lastCountKey) as? Int
         memo = defaults.decoded(Self.zonesKey) ?? ZoneMemo()
         groups = []
-        groups = (defaults.decoded(Self.groupsKey) as [Group]? ?? []).map(loaded)
+        groups = (defaults.decoded(Self.groupsKey) as [Lossy<Group>]? ?? []).compactMap(\.value).map(loaded)
         store.onEvent = { [weak self] in self?.handle($0) }
         store.record = { [weak self] in self?.record($0, $1) }
     }
@@ -173,6 +191,7 @@ final class JoinSync {
     }
 
     private func runRefresh() async {
+        failedURLs = []
         guard isEnabled, allowed() else { return await pause(nil) }
         guard backupOn() else { return await pause(.backupOff) }
         guard await store.hasAccount() else { return await pause(.noAccount) }
@@ -201,6 +220,25 @@ final class JoinSync {
         await acceptHandshakes()
     }
 
+    private var polling: Task<Void, Never>?
+
+    /// Pushes can arrive minutes late; while the app is open, ask for changes every second.
+    func startPolling() {
+        guard polling == nil else { return }
+        polling = Task { @MainActor in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { return }
+                await sync()
+            }
+        }
+    }
+
+    func stopPolling() {
+        polling?.cancel()
+        polling = nil
+    }
+
     private func pause(_ reason: JoinPauseReason?) async {
         pauseReason = reason
         guard isRunning else { return }
@@ -227,11 +265,25 @@ final class JoinSync {
         replace(group)
         // My zone may be gone or behind; carrying the whole log again is harmless.
         if reopened { sendEntries(group.shareable, to: group.id) }
+        requeueLeftZones(group.id)
         pushLocalChanges()
         let share = try await store.share(group.id)
         guard isRunning, self.group(id: group.id)?.active == true else { throw Failure.paused(pauseReason) }
         took(share, for: group.id)
         return share.url
+    }
+
+    /// A peer shown as left may only have failed once; their saved link goes through the handshake again.
+    private func requeueLeftZones(_ groupID: UUID) {
+        update(groupID) { g in
+            for state in g.zones where !state.zone.isMine && state.leftAt != nil {
+                guard let url = state.url else { continue }
+                g.accepted.removeAll { $0 == url }
+                if !g.peerURLs.contains(url) { g.peerURLs.append(url) }
+            }
+        }
+        failedURLs = []
+        Task { await acceptHandshakes() }
     }
 
     func reinvite(_ profileID: UUID) async throws -> URL {
@@ -592,7 +644,6 @@ final class JoinSync {
             sendEntries(group.shareable, to: group.id)
             sendPeer(to: zone)
         case .synced:
-            failedURLs = []
             if pauseReason == .offline { pauseReason = nil }
             lastSynced = now()
             defaults.set(lastSynced, forKey: Self.lastSyncKey)
@@ -625,22 +676,34 @@ final class JoinSync {
         }
     }
 
+    private func noteReceived(_ count: Int) {
+        lastReceivedCount = count
+        defaults.set(count, forKey: Self.lastCountKey)
+    }
+
     private func received(_ zone: JoinZone, _ records: [JoinRecord]) {
         let entries = records.compactMap { if case .entry(let e) = $0 { e } else { nil } }
         let peers = records.compactMap { if case .peer(let p) = $0 { p } else { nil } }
         if pending?.zone == zone { return hold(zone, entries, peers) }
         guard let i = index(zone.group), groups[i].active, !groups[i].retired else { return }
-        if !zone.isMine, groups[i].zones.first(where: { $0.zone == zone })?.leftAt != nil { return }
         guard profile(groups[i].profileID) != nil else { return }
         // Unsent local edits first, so applying the merge can't undo them.
         pushLocalChanges()
         guard let j = index(zone.group) else { return }
         var group = groups[j]
         let at = now()
-        upsertZone(zone, in: &group) { $0.lastSynced = at }
+        upsertZone(zone, in: &group) {
+            $0.lastSynced = at
+            if !entries.isEmpty || !peers.isEmpty { $0.leftAt = nil }
+        }
         note(peers, from: zone, in: &group)
+        let before = Dictionary(group.synced.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let merged = JoinMerge.merge([group.synced, entries])
         let changed = merged != group.synced
+        if !zone.isMine {
+            let fresh = merged.filter { before[$0.id] != $0 }.count
+            if fresh > 0 { noteReceived(fresh) }
+        }
         setSynced(merged, in: &group)
         replace(group)
         if changed, let profile = profile(group.profileID) { write(profile.applying(merged)) }
@@ -786,7 +849,7 @@ final class JoinSync {
 
     func state(for profileID: UUID) -> JoinState {
         JoinState(group: group(for: profileID), me: person, myName: myName, lastSynced: lastSynced,
-                  pauseReason: pauseReason, invitation: invitation)
+                  pauseReason: pauseReason, invitation: invitation, lastReceived: lastReceivedCount)
     }
 
     // MARK: Storage
@@ -998,4 +1061,11 @@ struct JoinInvitation: Equatable {
     var preview: JoinPreview
     /// Their whole log has arrived; combining waits for it.
     var isLoaded = true
+}
+
+/// One unreadable element is skipped instead of dropping the whole list.
+struct Lossy<T: Codable>: Codable {
+    var value: T?
+    init(from decoder: Decoder) throws { value = try? T(from: decoder) }
+    func encode(to encoder: Encoder) throws { try value.encode(to: encoder) }
 }

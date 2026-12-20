@@ -367,8 +367,11 @@ final class JoinCloudStore: JoinStore {
         defaults.set(parked.sorted(), forKey: Self.parkedKey)
     }
 
+    private var lastRequeue = Date.distantPast
+
     private func requeueParked() {
-        guard !parked.isEmpty else { return }
+        guard !parked.isEmpty, Date().timeIntervalSince(lastRequeue) > 60 else { return }
+        lastRequeue = Date()
         var left: Set<String> = []
         for key in parked {
             let parts = key.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
@@ -502,11 +505,11 @@ extension JoinCloudStore: CKSyncEngineDelegate {
                 savedZones.remove(id.zoneID)
                 engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: id.zoneID))])
                 engine.state.add(pendingRecordZoneChanges: [.saveRecord(id)])
-            } else if let zone = zone(id.zoneID, mine: false) {
-                onEvent(.zoneGone(zone))
+            } else {
+                engine.state.remove(pendingRecordZoneChanges: [.saveRecord(id)])
             }
         case .permissionFailure where !mine:
-            if let zone = zone(id.zoneID, mine: false) { onEvent(.zoneGone(zone)) }
+            engine.state.remove(pendingRecordZoneChanges: [.saveRecord(id)])
         case .unknownItem:
             forget(id)
             engine.state.add(pendingRecordZoneChanges: [.saveRecord(id)])
