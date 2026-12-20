@@ -14,7 +14,6 @@ struct LaborView: View {
     @State private var showsSettings = false
     @State private var showsDetails = false
     @State private var showsGuide = false
-    @State private var showsSetup = false
     @State private var picksEvent = false
     @State private var asksFluid = false
     @State private var writesNote = false
@@ -23,6 +22,14 @@ struct LaborView: View {
     @State private var confirmsBirth = false
     /// A stage tapped to read about; recorded only on "We're here now".
     @State private var previewing: LaborStage?
+    @State private var tab: CareTab?
+    @State private var showsAlarms = false
+    @State private var editingCare: (event: LaborEvent, isNew: Bool)?
+    @State private var editingNote: (event: LaborEvent, isNew: Bool)?
+    @AppStorage(JoinSync.enabledKey, store: .standard) private var joinOn = false
+    @State private var reviewsRepeats = false
+    @State private var reviewIDs: Set<UUID> = []
+    @State private var keptRepeats = JoinKeptRepeats.kept()
 
     private struct Toast: Equatable {
         let text: String
@@ -32,54 +39,33 @@ struct LaborView: View {
     }
 
     var body: some View {
+        let marks = joinMarks
         // Seconds only matter while a contraction runs.
         TimelineView(.periodic(from: .now, by: contractions.contains { $0.end == nil } ? 1 : 30)) { context in
             let analysis = LaborAnalysis(profile: profile, now: context.date)
+            let birth = analysis.birth
+            let shown = tab ?? (birth == nil ? .labor : .baby)
             List {
-                Group {
-                    ForEach(analysis.flags) { flag in
-                        FlagBanner(flag: flag, phone: flag.isEmergency ? settings.emergency : settings.phone)
-                    }
-                    if !settings.setupDone {
-                        SetupPrompt(skipped: settings.setupSkipped, start: { showsSetup = true }, skip: { settings.setupSkipped = true })
-                    }
-                    if settings.phone.isEmpty && analysis.flags.isEmpty && analysis.stage < .hospital && settings.setupDone {
-                        Button { showsSettings = true } label: {
-                            Label("Add the hospital's number", systemImage: "phone.badge.plus").font(.subheadline)
-                        }
-                        .buttonStyle(.soft)
-                    }
-                    if analysis.stage < .hospital {
-                        PregnancyCard(profile: profile, now: context.date, toggle: togglePrep, addDueDate: { showsSettings = true })
-                    }
-                    StageBar(stage: analysis.stage, previewing: previewing) { previewing = $0 == analysis.stage ? nil : $0 }
-                    if let previewing {
-                        StagePreview(stage: previewing, current: analysis.stage,
-                                     back: { self.previewing = nil }, confirm: { confirm(previewing) })
-                        StageCard(stage: previewing, rule: settings.rule, isPreview: true)
-                    }
-                    if let next = suggestion(analysis) { stageSuggestion(next) }
-                    if let birth = analysis.birth {
-                        babyCare(analysis)
-                        BirthCard(birth: birth, startOver: startNewLabor)
-                    } else {
-                        if contractions.isEmpty { LaborGuide() }
-                        if !analysis.episode.isEmpty && analysis.stage < .hospital {
-                            AdviceView(advice: analysis.advice, phone: settings.phone)
-                        }
-                        contractionButton(analysis)
-                        afterButton(analysis)
-                        if !analysis.episode.isEmpty && analysis.stage < .hospital {
-                            GoalRow(check: analysis.ruleCheck, firstSign: !settings.plan.firstSign.isEmpty)
-                        }
-                        actions(analysis)
-                    }
-                    if previewing == nil { StageCard(stage: analysis.stage, rule: settings.rule) }
+                tabPicker(shown, born: birth != nil).laborRow()
+                alarmsRow(context.date).laborRow()
+                if shown == .baby, let birth {
+                    CarePage(tab: .baby, birth: birth.time, now: context.date, events: events, log: logCare,
+                             edit: openCare, add: { editingCare = (LaborEvent(kind: $0, time: .now), true) },
+                             addNote: { newNote("baby") }, delete: { delete([$0]) },
+                             alarms: CareAlarm.upcoming(profile: profile, now: context.date), marks: marks)
+                } else if shown == .mom, let birth {
+                    CarePage(tab: .mom, birth: birth.time, now: context.date, events: events, log: logCare,
+                             edit: openCare, add: { editingCare = (LaborEvent(kind: $0, time: .now), true) },
+                             addNote: { newNote("mom") }, delete: { delete([$0]) },
+                             alarms: CareAlarm.upcoming(profile: profile, now: context.date), marks: marks)
+                } else if shown == .all {
+                    AllEventsPage(contractions: contractions, events: events, editContraction: { editing = $0 }, editEvent: openEvent,
+                                  editCare: openCare, delete: { delete([$0]) }, addKind: addPreset, addNote: { newNote(nil) }, marks: marks)
+                } else if shown == .labor {
+                    laborContent(analysis, context.date, marks: marks)
+                } else {
+                    lockedBaby.laborRow()
                 }
-                .laborRow()
-
-                LaborHistory(analysis: analysis, contractions: contractions, events: events,
-                             edit: { editing = $0 }, editEvent: { editingEvent = $0 }, delete: { delete($0) })
             }
             .toolbar { toolbar(analysis) }
             .sheet(isPresented: $showsDetails) { LaborDetails(analysis: analysis) }
@@ -95,21 +81,38 @@ struct LaborView: View {
         .sensoryFeedback(.impact(weight: .light), trigger: tallies)
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .overlay(alignment: .bottom) { toastView }
+        .sheet(item: Binding(get: { editingCare.map { CareEdit(event: $0.event, isNew: $0.isNew) } }, set: { if $0 == nil { editingCare = nil } })) { item in
+            CareEditor(event: item.event, isNew: item.isNew, save: saveCare, delete: { delete([item.event.id]) })
+        }
+        .sheet(item: Binding(get: { editingNote.map { CareEdit(event: $0.event, isNew: $0.isNew) } }, set: { if $0 == nil { editingNote = nil } })) { item in
+            NoteEditor(event: item.event, isNew: item.isNew, save: saveCare, delete: { delete([item.event.id]) })
+        }
         .sheet(item: $editing) { contraction in
             ContractionEditor(contraction: contraction, others: contractions, save: { replace($0) }, delete: { delete([contraction.id]) })
         }
         .sheet(item: $editingEvent) { event in
             LaborEventEditor(event: event, save: { new in events = events.map { $0.id == new.id ? new : $0 } }, delete: { delete([event.id]) })
         }
+        .sheet(isPresented: $showsAlarms) {
+            CareAlarmSheet(profile: profile, done: takeMed, undo: { [owner = profile.id] in delete([$0], from: owner, quietly: true) }, save: saveMed, delete: deleteMed)
+        }
+        .onChange(of: events) { Task { await CareAlarm.replan() } }
         .sheet(isPresented: $showsGuide) {
             ScrollView { LaborGuide().padding() }.presentationDetents([.medium, .large])
         }
-        .sheet(isPresented: $showsSetup) { LaborSetup(settings: settingsBinding) }
-        .sheet(isPresented: $showsSettings) { LaborSettingsSheet(settings: settingsBinding, clearAll: clearAll) }
+        .sheet(isPresented: $showsSettings) { LaborSettingsSheet(settings: settingsBinding, shared: marks != nil, clearAll: clearAll) }
+        .sheet(isPresented: $reviewsRepeats) {
+            if let marks {
+                RepeatsReview(pairs: marks.repeats(in: reviewIDs), marks: marks, entry: repeatEntry, keep: { pair in
+                    JoinKeptRepeats.keep(pair)
+                    keptRepeats = JoinKeptRepeats.kept()
+                }, delete: { delete([$0], quietly: true) })
+            }
+        }
         .confirmationDialog("What happened?", isPresented: $picksEvent, titleVisibility: .visible) {
             Button("Waters broke…") { asksFluid = true }
             Button("Bleeding") { add(.bleeding) }
-            Button("Mucus plug / show") { add(.show) }
+            Button("Mucus plug / bloody show") { add(.show) }
             Button("Baby moving less") { add(.lessMovement) }
             Button("Rested or drank water") { add(.rested) }
             Button("Baby coming: urge to push, or cord visible") { add(.pushing) }
@@ -137,23 +140,157 @@ struct LaborView: View {
         }
     }
 
-    // MARK: Button
+    /// Only while this phone shares; nil hides initials and the repeats chip.
+    private var joinMarks: JoinMarks? {
+        guard joinOn, !AppData.isDemo else { return nil }
+        let state = JoinSync.shared.state(for: profile.id)
+        guard state.people.count > 1 else { return nil }
+        let live = Set(profile.contractions.map(\.id) + profile.events.map(\.id))
+        return JoinMarks(state: state, live: live, kept: keptRepeats) { ids in
+            reviewIDs = ids
+            reviewsRepeats = true
+        }
+    }
 
-    private func tallyButton(symbol: String, title: String, detail: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 6) {
-                Image(systemName: symbol).font(.system(size: 34))
-                Text(title).font(.title3.weight(.bold))
-                Text(detail).font(.subheadline.weight(.medium)).opacity(0.85).contentTransition(.numericText())
+    private func repeatEntry(_ id: UUID) -> RepeatsReview.Entry? {
+        if let c = profile.contractions.first(where: { $0.id == id }) {
+            return .init(time: c.start, title: c.length.map { "Contraction · " + LaborAnalysis.clock($0) } ?? "Contraction")
+        }
+        return profile.events.first { $0.id == id }.map { .init(time: $0.time, title: $0.title) }
+    }
+
+    private struct CareEdit: Identifiable {
+        let event: LaborEvent
+        let isNew: Bool
+        var id: UUID { event.id }
+    }
+
+    private func tabPicker(_ shown: CareTab, born: Bool) -> some View {
+        Picker("", selection: Binding(get: { shown }, set: { tab = $0 })) {
+            Text("Labor").tag(CareTab.labor)
+            Text(born ? "Baby" : "🔒 Baby").tag(CareTab.baby)
+            Text(born ? "Mom" : "🔒 Mom").tag(CareTab.mom)
+            Text("All").tag(CareTab.all)
+        }
+        .pickerStyle(.segmented)
+    }
+
+    private var lockedBaby: some View {
+        Card {
+            Label("Opens after the birth", systemImage: "lock.fill").font(.cardTitle)
+            Text("Mark \"Baby is born\" in the stage bar on the Labor tab. Baby and Mom care is logged here from then on.")
+                .font(.subheadline).foregroundStyle(.secondary)
+        }
+    }
+
+    private func logCare(_ kind: LaborEvent.Kind) {
+        if kind == .sleep {
+            if let open = events.last(where: { $0.kind == .sleep && $0.end == nil }) {
+                events = events.map { $0.id == open.id ? { var e = $0; e.end = .now; return e }($0) : $0 }
+                tallies += 1
+                return
             }
-            .foregroundStyle(.white)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity, minHeight: 180)
-            .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 32, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 32))
+        }
+        var event = LaborEvent(kind: kind, time: .now)
+        if kind == .fed { event.feed = events.last { $0.kind == .fed && $0.feed != nil }?.feed }
+        events.append(event)
+        tallies += 1
+        let owner = profile.id
+        withAnimation(.snappy) { toast = Toast(text: "\(kind.tileTitle) logged") { delete([event.id], from: owner, quietly: true) } }
+    }
+
+    private func alarmsRow(_ now: Date) -> some View {
+        let next = CareAlarm.rings(profile: profile, now: now).map(\.time)
+        return Button { showsAlarms = true } label: {
+            HStack {
+                Label(next.isEmpty ? "Alarms" : "Alarms · \(next.count) on", systemImage: "alarm").font(.subheadline)
+                Spacer()
+                if let first = next.min() { Text("next \(first.formatted(date: .omitted, time: .shortened))").font(.footnote).foregroundStyle(.secondary) }
+            }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .background(Theme.cardFill, in: Capsule())
         }
         .buttonStyle(.plain)
     }
+
+    private func takeMed(_ med: Medicine) -> UUID {
+        var event = LaborEvent(kind: .alarm, time: .now)
+        event.med = med.id
+        event.text = med.label
+        events.append(event)
+        tallies += 1
+        return event.id
+    }
+
+    private func saveMed(_ med: Medicine) {
+        update { profile in
+            var list = profile.medicines
+            if let i = list.firstIndex(where: { $0.id == med.id }) { list[i] = med } else { list.append(med) }
+            profile.medicines = list
+        }
+        Task { await CareAlarm.replan() }
+    }
+
+    private func deleteMed(_ med: Medicine) {
+        update { $0.medicines.removeAll { $0.id == med.id } }
+        Task { await CareAlarm.replan() }
+    }
+
+    private func newNote(_ about: String?) {
+        editingNote = (LaborEvent(kind: .note, time: .now, about: about), true)
+    }
+
+    private func openEvent(_ event: LaborEvent) {
+        if event.kind == .note { editingNote = (event, false) } else { editingEvent = event }
+    }
+
+    private func openCare(_ event: LaborEvent) {
+        if event.kind == .note { editingNote = (event, false) } else { editingCare = (event, false) }
+    }
+
+    private func addPreset(_ kind: LaborEvent.Kind) {
+        if kind.isCare { editingCare = (LaborEvent(kind: kind, time: .now), true) }
+        else if kind == .waters { asksFluid = true }
+        else { add(kind) }
+    }
+
+    private func saveCare(_ event: LaborEvent) {
+        if events.contains(where: { $0.id == event.id }) {
+            events = events.map { $0.id == event.id ? event : $0 }
+        } else {
+            events.append(event)
+        }
+    }
+
+    @ViewBuilder
+    private func laborContent(_ analysis: LaborAnalysis, _ now: Date, marks: JoinMarks?) -> some View {
+                Group {
+                    if analysis.birth == nil { DueLine(settings: settings, now: now) }
+                    StageBar(stage: analysis.stage, previewing: previewing) { previewing = $0 == analysis.stage ? nil : $0 }
+                    if let previewing {
+                        StagePreview(stage: previewing, current: analysis.stage,
+                                     back: { self.previewing = nil }, confirm: { confirm(previewing) })
+                    }
+                    if let next = suggestion(analysis) { stageSuggestion(next) }
+                    if let birth = analysis.birth {
+                        BirthCard(birth: birth, startOver: startNewLabor)
+                    } else {
+                        contractionButton(analysis)
+                        afterButton(analysis)
+                        if !analysis.episode.isEmpty && analysis.stage < .hospital {
+                            GoalRow(check: analysis.ruleCheck)
+                        }
+                        actions(analysis)
+                    }
+                }
+                .laborRow()
+
+                LaborHistory(analysis: analysis, contractions: contractions, events: events,
+                             edit: { editing = $0 }, editEvent: openEvent, delete: { delete($0) },
+                             addKind: addPreset, addNote: { newNote(nil) }, marks: marks)
+    }
+
+    // MARK: Button
 
     private func contractionButton(_ analysis: LaborAnalysis) -> some View {
         let open = analysis.open
@@ -256,8 +393,6 @@ struct LaborView: View {
     private func toolbar(_ analysis: LaborAnalysis) -> some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button { showsGuide = true } label: { Label("How to use", systemImage: "info.circle") }
-            ShareLink(item: analysis.summary()) { Label("Send summary", systemImage: "square.and.arrow.up") }
-                .disabled(analysis.episode.isEmpty && events.isEmpty)
             Button { showsSettings = true } label: { Label("Settings", systemImage: "gearshape") }
         }
     }
@@ -267,6 +402,15 @@ struct LaborView: View {
     /// The chosen labor; the first one stands in when none is chosen or saved yet.
     private var profile: LaborProfile {
         LaborStore.current(in: profiles, id: currentID)
+    }
+
+    /// Changes the labor with this id, which may no longer be the one shown.
+    private func update(_ id: UUID, _ change: (inout LaborProfile) -> Void) {
+        if id == profile.id { return update(change) }
+        guard let i = profiles.firstIndex(where: { $0.id == id }) else { return }
+        var all = profiles
+        change(&all[i])
+        profiles = all
     }
 
     private func update(_ change: (inout LaborProfile) -> Void) {
@@ -298,13 +442,6 @@ struct LaborView: View {
     }
 
     /// The plan and phone items tick themselves from settings; tapping them opens where they're set.
-    private func togglePrep(_ item: PrepItem) {
-        let p = profile
-        if item == .plan, !p.settings.setupDone { showsSetup = true; return }
-        if p.isDone(item), !p.prep.contains(item) { showsSettings = true; return }
-        if item == .phone, !p.isDone(item) { showsSettings = true; return }
-        update { if $0.prep.contains(item) { $0.prep.remove(item) } else { $0.prep.insert(item) } }
-    }
 
     // MARK: Stage
 
@@ -340,36 +477,9 @@ struct LaborView: View {
     // MARK: Movements
 
     private func stageSuggestion(_ next: LaborStage) -> some View {
-        let reason = next == .active ? "Your hospital rule (\(settings.rule.name)) is met." : "Contractions are regular now."
+        let reason = next == .active ? "Contractions have reached \(settings.rule.name)." : "Contractions are regular now."
         return StageSuggestion(stage: next, reason: reason, accept: { setStage(next) },
                                dismiss: { update { $0.notYet = StageDismissal(stage: next, at: .now) } })
-    }
-
-    /// After the birth: feeds on the big button, diapers beside it, all counted over 24 hours.
-    private func babyCare(_ analysis: LaborAnalysis) -> some View {
-        let lastFeed = analysis.events.last { $0.kind == .fed && $0.time <= analysis.now }
-        let since = lastFeed.map { "Last feed \(LaborAnalysis.span(analysis.now.timeIntervalSince($0.time))) ago" } ?? "Tap at each feed"
-        return VStack(alignment: .leading, spacing: Theme.spacing) {
-            tallyButton(symbol: "waterbottle.fill", title: "Fed", detail: since) { addTally(.fed) }
-            HStack(spacing: 10) {
-                Button("Wet", systemImage: "drop") { addTally(.wet) }.buttonStyle(.soft)
-                Button("Dirty", systemImage: "toilet") { addTally(.dirty) }.buttonStyle(.soft)
-                Spacer(minLength: 0)
-            }
-            Text("Last 24 h: \(analysis.tally(.fed)) feeds · \(analysis.tally(.wet)) wet · \(analysis.tally(.dirty)) dirty")
-                .font(.subheadline).foregroundStyle(.secondary)
-        }
-    }
-
-    private func addTally(_ kind: LaborEvent.Kind) {
-        let event = LaborEvent(kind: kind, time: .now)
-        events.append(event)
-        tallies += 1
-        let text = switch kind {
-        case .fed: "Feed saved"
-        default: "Diaper saved"
-        }
-        withAnimation(.snappy) { toast = Toast(text: text) { delete([event.id], quietly: true) } }
     }
 
     // MARK: Changes
@@ -397,18 +507,24 @@ struct LaborView: View {
         contractions = contractions.map { $0.id == contraction.id ? contraction : $0 }
     }
 
-    private func delete(_ ids: [UUID], quietly: Bool = false) {
-        let before = profile
+    /// Deletes from `owner` (default: the shown labor); the returned undo puts back only these items, into that labor.
+    @discardableResult
+    private func delete(_ ids: [UUID], from owner: UUID? = nil, quietly: Bool = false) -> (() -> Void)? {
+        let owner = owner ?? profile.id
         let gone = Set(ids)
-        update {
+        var removed = LaborRemoval()
+        update(owner) {
+            removed = LaborRemoval(taking: gone, from: $0)
             $0.contractions.removeAll { gone.contains($0.id) }
             $0.events.removeAll { gone.contains($0.id) }
         }
-        guard !quietly else { return }
+        guard !removed.isEmpty else { return nil }
+        let taken = removed
+        let undo = { update(owner) { taken.restore(into: &$0) } }
+        guard !quietly else { return undo }
         let text = ids.count == 1 ? "Deleted" : "Deleted \(ids.count)"
-        withAnimation(.snappy) {
-            toast = Toast(text: text) { update { $0.contractions = before.contractions; $0.events = before.events } }
-        }
+        withAnimation(.snappy) { toast = Toast(text: text, undo: undo) }
+        return undo
     }
 
     @ViewBuilder

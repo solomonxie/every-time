@@ -20,7 +20,7 @@ struct NotificationBudgetTests {
             + requests(.countdown, 10, from: 3000) + requests(.lunar, 4, from: 4000)
         #expect(wanted.count == 80)
         let kept = Budget.allocate(wanted)
-        #expect(kept.count == Budget.systemCap)
+        #expect(kept.count == Budget.systemCap - Budget.Feature.care.reserve)
         #expect(Set(kept.map(\.id)).count == kept.count)
         for feature in Budget.Feature.allCases {
             let asked = wanted.filter { $0.feature == feature }
@@ -29,7 +29,16 @@ struct NotificationBudgetTests {
             #expect(got.count >= min(feature.minimum, asked.count))
             #expect(got.map(\.fire) == asked.map(\.fire).sorted().prefix(got.count).map { $0 })
         }
-        #expect(kept.filter { $0.feature == .jetLag }.count == 40)
+        #expect(kept.filter { $0.feature == .jetLag }.count == 38)
+    }
+
+    @Test func unmanagedPendingPastTheirReserveShrinkCapacity() {
+        let care = (0..<6).map { "care.alarm.med.\($0)" }
+        let naps = (0..<8).map { "nap.alarm.\($0)" }
+        #expect(Budget.capacity(pending: naps + ["timer.a", "care.alarm.feed"]) == Budget.systemCap)
+        #expect(Budget.capacity(pending: care + naps) == Budget.systemCap - 2)
+        #expect(Budget.capacity(pending: ["other.thing"]) == Budget.systemCap - 1)
+        #expect(!Budget.Feature.managing("care.alarm.feed"))
     }
 
     @Test func reservedSlotsStayFree() {

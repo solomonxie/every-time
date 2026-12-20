@@ -56,8 +56,7 @@ struct BackupListView: View {
 
     private var cloudControls: some View {
         Section {
-            Toggle(isOn: $backup.isEnabled) { Text("Back up to iCloud Drive") }
-                .disabled(backup.status != .ready)
+            BackupSwitch(title: "Back up to iCloud Drive")
             Button {
                 Task {
                     await backup.backUpNow()

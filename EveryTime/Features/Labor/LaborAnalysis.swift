@@ -1,6 +1,6 @@
 import Foundation
 
-/// Reads the current episode of contractions: stats, trend, go rule, pattern and red flags.
+/// Reads the current episode of contractions: stats, trend, go rule and pattern.
 /// Thresholds and their sources: docs/design/labor/DESIGN.md, RESEARCH.md.
 struct LaborAnalysis {
     /// A longer gap between starts begins a new episode.
@@ -17,6 +17,8 @@ struct LaborAnalysis {
     static let irregularCV = 0.45
     static let minIntervals = 4
     static let minTracked: TimeInterval = 20 * 60
+    /// A longer pause restarts the timing the pattern needs.
+    static let runGap: TimeInterval = 30 * 60
     /// How long flag events (waters, bleeding, less movement) stay up.
     static let flagSpan: TimeInterval = 24 * 3600
 
@@ -79,13 +81,6 @@ struct LaborAnalysis {
         let sign: Sign
     }
 
-    struct Flag: Equatable, Identifiable {
-        let id: String
-        let text: String
-        /// Dial the emergency number, not the hospital.
-        var isEmergency = false
-    }
-
     struct Birth: Equatable {
         let time: Date
         let laborStart: Date?
@@ -106,7 +101,6 @@ struct LaborAnalysis {
     private(set) var hourBefore = Stats()
     private(set) var ruleCheck = RuleCheck(rule: .fiveOneOne, conditions: [])
     private(set) var pattern: (pattern: Pattern, reasons: [Reason]) = (.unclear, [])
-    private(set) var flags: [Flag] = []
 
     init(contractions: [Contraction], events: [LaborEvent], settings: LaborSettings, now: Date, calendar: Calendar = .current) {
         self.now = now
@@ -115,13 +109,13 @@ struct LaborAnalysis {
         self.calendar = calendar
         allContractions = contractions
         let current = Self.episodes(contractions.filter { $0.start <= now }).first ?? []
-        episode = current.last.map { now.timeIntervalSince($0.start) <= Self.episodeGap || $0.end == nil } == true ? current : []
+        let latest = current.last { !Self.isMisTap($0) } ?? current.last
+        episode = latest.map { now.timeIntervalSince($0.start) <= Self.episodeGap || current.last?.end == nil } == true ? current : []
         intervals = Self.intervals(episode)
         lastHour = stats(from: now.addingTimeInterval(-Self.hour), to: now)
         hourBefore = stats(from: now.addingTimeInterval(-2 * Self.hour), to: now.addingTimeInterval(-Self.hour))
         ruleCheck = makeRuleCheck()
         pattern = makePattern()
-        flags = makeFlags()
     }
 
     init(profile: LaborProfile, now: Date, calendar: Calendar = .current) {
@@ -130,15 +124,18 @@ struct LaborAnalysis {
 
     // MARK: Episodes
 
-    /// Newest episode first, each oldest first.
+    /// Newest episode first, each oldest first. Mis-taps join an episode but never stretch it.
     static func episodes(_ contractions: [Contraction]) -> [[Contraction]] {
         var result: [[Contraction]] = []
+        var anchor: Date?
         for contraction in contractions.sorted(by: { $0.start < $1.start }) {
-            if let last = result.last?.last, contraction.start.timeIntervalSince(last.start) <= episodeGap {
+            if let anchor, contraction.start.timeIntervalSince(anchor) <= episodeGap {
                 result[result.count - 1].append(contraction)
             } else {
                 result.append([contraction])
+                anchor = nil
             }
+            if !isMisTap(contraction) || anchor == nil { anchor = contraction.start }
         }
         return result.reversed()
     }
@@ -162,9 +159,18 @@ struct LaborAnalysis {
 
     /// Taps of `kind` in the 24 hours up to now.
     func tally(_ kind: LaborEvent.Kind) -> Int {
-        events.filter { $0.kind == kind && $0.time <= now && now.timeIntervalSince($0.time) < 24 * 3600 }.count
+        events.filter { ($0.kind == kind || (kind == .wet && $0.wets) || (kind == .dirty && $0.dirties)) && $0.time <= now && now.timeIntervalSince($0.time) < 24 * 3600 }.count
     }
-    var tracked: TimeInterval { episode.first.map { now.timeIntervalSince($0.start) } ?? 0 }
+    /// Time since the current run began: back from the latest real contraction while each gap is at most `gap`.
+    func tracked(gapsUpTo gap: TimeInterval) -> TimeInterval {
+        let real = episode.filter { !Self.isMisTap($0) }
+        guard var start = real.last?.start else { return 0 }
+        for (later, earlier) in zip(real.reversed(), real.reversed().dropFirst()) {
+            guard later.start.timeIntervalSince(earlier.start) <= gap else { break }
+            start = earlier.start
+        }
+        return now.timeIntervalSince(start)
+    }
 
     // MARK: Stats
 
@@ -192,6 +198,8 @@ struct LaborAnalysis {
         let near = window.intervals.isEmpty ? 0 : Double(window.intervals.filter { $0 <= rule.interval + 60 }.count) / Double(window.intervals.count)
         let length = window.medianLength
         let medianOK = (median ?? .infinity) <= rule.interval
+        // A gap up to twice the goal reads as one missed tap, not a restart.
+        let tracked = tracked(gapsUpTo: 2 * (rule.interval + 60))
         let uneven = enough && medianOK && near < 0.8 ? "Only \(Int((near * 100).rounded()))% of gaps are near the goal; 80% needed." : nil
         return RuleCheck(rule: rule, conditions: [
             Condition(title: "Apart", goal: "≤ \(Self.clock(rule.interval))", value: median.map(Self.clock) ?? "—",
@@ -209,6 +217,7 @@ struct LaborAnalysis {
 
     private func makePattern() -> (pattern: Pattern, reasons: [Reason]) {
         let hour = lastHour
+        let tracked = tracked(gapsUpTo: Self.runGap)
         guard hour.intervals.count >= Self.minIntervals, tracked >= Self.minTracked,
               let interval = hour.medianInterval, let cv = hour.variation else {
             let needed = hour.intervals.count >= Self.minIntervals ? 0 : max(1, Self.minIntervals + 1 - hour.count)
@@ -312,106 +321,6 @@ struct LaborAnalysis {
         let labor = Self.episodes(allContractions.filter { $0.start < time }).first ?? []
         let first = [start, labor.first?.start].compactMap { $0 }.min()
         return Birth(time: time, laborStart: first, contractions: labor.filter { !Self.isMisTap($0) }.count)
-    }
-
-    // MARK: Advice
-
-    struct Advice: Equatable {
-        enum Tone { case calm, ready, go, urgent }
-        let headline: String
-        let detail: String
-        let tone: Tone
-    }
-
-    /// The one plain-words answer at the top of the screen.
-    var advice: Advice {
-        if !flags.isEmpty {
-            return Advice(headline: "Worth a call to your care team.", detail: "See the note above.", tone: .urgent)
-        }
-        if episode.isEmpty {
-            return Advice(headline: "Tap Start when a contraction begins.", detail: "Tap again when it ends. The app does the math.", tone: .calm)
-        }
-        let rule = settings.rule
-        let leave = settings.leaveMinutes > 0 ? " Then leave — about \(settings.leaveMinutes) min \(settings.transport.short)." : ""
-        if ruleCheck.isMet {
-            return Advice(headline: "Time to call the hospital.",
-                          detail: "\(Self.clock(rule.interval)) apart or closer, \(Self.clock(rule.length)) long, for \(Self.span(rule.window)) — all three met." + leave,
-                          tone: .go)
-        }
-        if stage == .active {
-            return Advice(headline: "Call the hospital and go.", detail: "You've moved to active labor. Keep timing on the way." + leave, tone: .go)
-        }
-        let read = pattern
-        if isPreterm {
-            return Advice(headline: "Keep timing.",
-                          detail: "Before 37 weeks, 4 or more in an hour is worth a call to your care team.", tone: .calm)
-        }
-        let firstSign = settings.plan.firstSign
-        if !firstSign.isEmpty, [.earlyLike, .activeLike, .veryClose].contains(read.pattern) {
-            return Advice(headline: "Time to call the hospital.",
-                          detail: "Contractions are regular. Your plan says call at the first sign (\(firstSign.map(\.short).joined(separator: ", ")))." + leave,
-                          tone: .go)
-        }
-        switch read.pattern {
-        case .keepTiming(let needed):
-            let left = Self.minTracked - tracked
-            let parts = (needed > 0 ? [Self.count(needed, "more contraction")] : []) + (left >= 60 ? [Self.span(left)] : [])
-            return Advice(headline: "Keep timing.",
-                          detail: parts.isEmpty ? "A little longer to tell what this is." : parts.joined(separator: " and ") + " to tell what this is.",
-                          tone: .calm)
-        case .braxtonHicksLike:
-            return Advice(headline: "Probably practice contractions (Braxton Hicks).",
-                          detail: "Not regular and not getting closer. Rest and drink water — real labor keeps going.", tone: .calm)
-        case .earlyLike:
-            return Advice(headline: "Probably early labor. Rest at home.",
-                          detail: "Regular, about \(Self.clock(lastHour.medianInterval ?? 0)) apart. Call when all three goals are met.", tone: .ready)
-        case .activeLike:
-            return Advice(headline: "Getting close. Keep timing.",
-                          detail: "Regular and close together. Call when all three goals are met.", tone: .ready)
-        case .veryClose:
-            return Advice(headline: "Very close together. Get ready to go.",
-                          detail: "Under 3 minutes apart. Call when all three goals are met — or now if you're worried.", tone: .ready)
-        case .unclear:
-            return Advice(headline: "Not clear yet. Keep timing.",
-                          detail: read.reasons.first?.text ?? "Keep tapping each one.", tone: .calm)
-        }
-    }
-
-    // MARK: Red flags
-
-    private func makeFlags() -> [Flag] {
-        guard stage < .hospital else { return [] }
-        var flags: [Flag] = []
-        let recent = events.filter { $0.time <= now && now.timeIntervalSince($0.time) <= Self.flagSpan }
-        if let pushing = recent.last(where: { $0.kind == .pushing }) {
-            flags.append(Flag(id: "emergency", text: "Baby may be coming (since \(Self.time(pushing.time))). Best to stay put and get low; "
-                              + "if birth seems close, \(settings.emergency) can talk you through it.", isEmergency: true))
-        }
-        if let waters = recent.last(where: { $0.kind == .waters }) {
-            let at = "Waters broke at \(Self.time(waters.time))" + (waters.fluid.map { " (\($0.title.lowercased()))" } ?? "") + ". "
-            let advice = settings.conditions.contains(.gbs) ? "With GBS, give your care team a call soon — antibiotics work best started early."
-                : waters.fluid?.isUrgent == true ? "That colour is worth a call to your care team soon."
-                : "Let your care team know; they'll say whether to come in."
-            flags.append(Flag(id: "waters", text: at + advice))
-        }
-        if let bleeding = recent.last(where: { $0.kind == .bleeding }) {
-            flags.append(Flag(id: "bleeding", text: "Bleeding noted at \(Self.time(bleeding.time)). Worth giving your care team a call."))
-        }
-        if let less = recent.last(where: { $0.kind == .lessMovement }) {
-            flags.append(Flag(id: "movement", text: "Baby moving less since \(Self.time(less.time)). Give your care team a call — they'd rather hear from you, even at night."))
-        }
-        let long = lastHour.lengths.filter { $0 > Self.longLength }.count
-        if long >= 2 {
-            flags.append(Flag(id: "long", text: "\(long) lasted over 2 minutes this hour. Worth checking in with your care team."))
-        }
-        let tenMinutes = stats(from: now.addingTimeInterval(-600), to: now).count
-        if tenMinutes >= 6 {
-            flags.append(Flag(id: "often", text: "\(tenMinutes) contractions in 10 minutes — that's very close together. A good time to call your care team."))
-        }
-        if isPreterm, let weeks = settings.gestation(at: now, calendar: calendar)?.weeks, lastHour.count >= 4 {
-            flags.append(Flag(id: "preterm", text: "\(lastHour.count) contractions this hour at \(weeks) weeks. Before 37 weeks it's worth a call to your care team."))
-        }
-        return flags
     }
 
     // MARK: Summary

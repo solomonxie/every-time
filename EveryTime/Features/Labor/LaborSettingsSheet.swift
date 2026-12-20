@@ -1,120 +1,45 @@
 import SwiftUI
 
-/// The plan as one sentence on top, then every setup answer in plain words, each one tap to change.
+/// The labors, the due date, and clearing the data.
 struct LaborSettingsSheet: View {
     @Binding var settings: LaborSettings
+    /// Joined with others: clearing reaches their phones too.
+    var shared = false
     let clearAll: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var confirmsClear = false
-    @State private var confirmsReset = false
-    @State private var showsSetup = false
 
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    Text(settings.planSentence).fixedSize(horizontal: false, vertical: true)
-                    Button("Go through setup again") { showsSetup = true }
-                } header: {
-                    Text("Your plan")
-                } footer: {
-                    Text("Built from the answers below. Change any of them and the plan updates.")
-                }
-
                 LaborsSection()
-
+                if !AppData.isDemo { SharingSection() }
                 Section {
-                    Picker("First baby?", selection: $settings.firstBaby) {
-                        Text("Yes").tag(true)
-                        Text("No").tag(false)
-                    }
-                    if !settings.firstBaby {
-                        Toggle("A previous labor was under 3 hours", isOn: $settings.fastLastLabor)
-                    }
                     Toggle("I know the due date", isOn: hasDueDate)
                     if let due = settings.dueDate {
                         DatePicker("Due date", selection: Binding(get: { due }, set: { settings.dueDate = $0 }),
                                    in: LaborSettings.dueRange(), displayedComponents: .date)
-                        if let g = settings.gestation(at: .now) {
+                        if let g = LaborSettings.gestation(due: due) {
                             LabeledContent("Today", value: Pregnancy.weeksText(weeks: g.weeks, days: g.days))
                         }
                     }
-                } header: {
-                    Text("Baby")
                 } footer: {
-                    Text("Later babies and a fast last labor move the plan earlier. The due date shows the weeks and flags contractions before 37 weeks.")
+                    Text("The due date shows the weeks on the main screen.")
                 }
-
                 Section {
-                    TextField("Hospital or birth center", text: $settings.hospital)
-                    LabeledContent("Labor phone") {
-                        TextField("Not set", text: $settings.phone).keyboardType(.phonePad).multilineTextAlignment(.trailing)
-                    }
-                    LabeledContent("Emergency") {
-                        TextField("911", text: $settings.emergency).keyboardType(.phonePad).multilineTextAlignment(.trailing)
-                    }
-                } header: {
-                    Text("Hospital")
+                    Button("Clear all activities in this log", role: .destructive) { confirmsClear = true }
                 } footer: {
-                    Text("Labor phone = labor and delivery (triage). Emergency is for when the baby is coming before you can get there.")
-                }
-
-                Section {
-                    Stepper("Travel time: \(settings.travelMinutes == 0 ? "not set" : "\(settings.travelMinutes) min")",
-                            value: $settings.travelMinutes, in: 0...240, step: 5)
-                    Picker("Going by", selection: $settings.transport) {
-                        ForEach(LaborSettings.Transport.allCases, id: \.self) { Text($0.title).tag($0) }
-                    }
-                } header: {
-                    Text("Getting there")
-                } footer: {
-                    Text("Over \(LaborSettings.farMinutes) min including the wait for a ride, the plan goes earlier.")
-                }
-
-                Section {
-                    ForEach(LaborSettings.Condition.allCases, id: \.self) { c in
-                        Toggle(c.title, isOn: Binding(get: { settings.conditions.contains(c) },
-                                                      set: { if $0 { settings.conditions.insert(c) } else { settings.conditions.remove(c) } }))
-                    }
-                } header: {
-                    Text("Health")
-                } footer: {
-                    Text("Any of these: call at the first contractions or when waters break, without waiting for the rule. Confirm with your care team.")
-                }
-
-                Section {
-                    Toggle("My care team gave me a rule", isOn: hasCareTeamRule)
-                    if settings.careTeamRule != nil {
-                        RuleSteppers(rule: Binding(get: { settings.careTeamRule ?? settings.plan.rule }, set: { settings.careTeamRule = $0 }))
-                    }
-                } header: {
-                    Text("When to call")
-                } footer: {
-                    Text("Their rule replaces the app's. Otherwise: first baby 5-1-1; later baby 5 min apart, no full hour; fast last labor or over 30 min away, 10 min apart (INSPQ).")
-                }
-
-                Section {
-                    Button("Reset plan settings", role: .destructive) { confirmsReset = true }
-                    Button("Delete all contractions and events", role: .destructive) { confirmsClear = true }
-                } footer: {
-                    Text("Reset clears every answer above and starts setup again; your timeline stays. Both are kept in your iCloud Drive backups until the next one.")
+                    Text((shared ? JoinCopy.clearAllShared + " " : "") + "Earlier iCloud Drive backups still hold it: daily ones for 7 days, monthly ones for up to 93. With backup off, it's gone for good.")
                 }
             }
             .navigationTitle("Labor settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-            .confirmationDialog("Delete every contraction and event?", isPresented: $confirmsClear, titleVisibility: .visible) {
-                Button("Delete all", role: .destructive) { clearAll() }
-            }
-            .confirmationDialog("Reset every plan answer?", isPresented: $confirmsReset, titleVisibility: .visible) {
-                Button("Reset and start setup", role: .destructive) {
-                    settings = LaborSettings()
-                    showsSetup = true
-                }
+            .confirmationDialog("Clear every activity in this log?", isPresented: $confirmsClear, titleVisibility: .visible) {
+                Button("Clear all activities", role: .destructive) { clearAll() }
             } message: {
-                Text("Contractions and events are kept.")
+                if shared { Text(JoinCopy.clearAllShared) }
             }
-            .sheet(isPresented: $showsSetup) { LaborSetup(settings: $settings) }
         }
     }
 
@@ -123,10 +48,6 @@ struct LaborSettingsSheet: View {
             settings.dueDate = on ? LaborSettings.suggestedDueDate : nil
         })
     }
-
-    private var hasCareTeamRule: Binding<Bool> {
-        Binding(get: { settings.careTeamRule != nil }, set: { settings.careTeamRule = $0 ? settings.plan.rule : nil })
-    }
 }
 
 /// One profile per labor: switch, add, rename, delete. Everything below it in Settings belongs to the chosen one.
@@ -134,8 +55,13 @@ private struct LaborsSection: View {
     @Stored(LaborStore.profilesKey) private var profiles: [LaborProfile] = []
     @Stored(LaborStore.currentKey) private var currentID = ""
     @State private var confirmsDelete = false
+    @AppStorage(JoinSync.enabledKey, store: .standard) private var joinOn = false
 
     private var current: LaborProfile { LaborStore.current(in: profiles, id: currentID) }
+
+    private func isShared(_ id: UUID) -> Bool {
+        joinOn && !AppData.isDemo && JoinSync.shared.group(for: id)?.active == true
+    }
 
     var body: some View {
         Section {
@@ -159,19 +85,26 @@ private struct LaborsSection: View {
             }
             Button("Start a new labor", systemImage: "plus") { add() }
             if profiles.count > 1 {
-                Button("Delete \"\(current.name)\"…", role: .destructive) { confirmsDelete = true }
+                Button("Delete this log…", role: .destructive) { confirmsDelete = true }
             }
         } header: {
             Text("Labors")
         } footer: {
-            Text("Each labor — one per pregnancy — keeps its own plan, contractions and events. Tap one to switch; everything below and the main screen show the one with ✓. A new labor keeps the hospital and travel details and asks the rest again.")
+            Text("Each labor — one per pregnancy — keeps its own contractions and events. Tap one to switch; the main screen shows the one with ✓.")
         }
-        .confirmationDialog("Delete \"\(current.name)\" with all its contractions and events?", isPresented: $confirmsDelete, titleVisibility: .visible) {
-            Button("Delete this labor", role: .destructive) {
+        .confirmationDialog("Delete \"\(current.name)\" and everything in it?", isPresented: $confirmsDelete, titleVisibility: .visible) {
+            Button("Delete this log", role: .destructive) {
                 let id = current.id
+                if isShared(id) {
+                    JoinSync.shared.markLeft(id)
+                    Task { await JoinSync.shared.refresh() }
+                }
+                if joinOn { JoinBackup.clearPreJoin(id, in: .standard) }
                 profiles = profiles.filter { $0.id != id }
                 currentID = profiles.last?.id.uuidString ?? ""
             }
+        } message: {
+            if isShared(current.id) { Text(JoinCopy.deleteLaborShared) }
         }
     }
 

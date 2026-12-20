@@ -26,12 +26,13 @@ struct Contraction: Identifiable, Codable, Hashable {
 struct LaborEvent: Identifiable, Codable, Hashable {
     enum Kind: String, Codable, CaseIterable {
         case waters, bleeding, show, lessMovement, rested, note, stage, pushing, moved, fed, wet, dirty
+        case diaper, sleep, meds, pain, mood, lochia, alarm
 
         var title: String {
             switch self {
             case .waters: "Waters broke"
             case .bleeding: "Bleeding"
-            case .show: "Show"
+            case .show: "Mucus plug"
             case .lessMovement: "Moving less"
             case .rested: "Rested"
             case .note: "Note"
@@ -41,6 +42,13 @@ struct LaborEvent: Identifiable, Codable, Hashable {
             case .fed: "Fed"
             case .wet: "Wet diaper"
             case .dirty: "Dirty diaper"
+            case .diaper: "Diaper"
+            case .sleep: "Sleep"
+            case .meds: "Meds"
+            case .alarm: "Alarm"
+            case .pain: "Pain"
+            case .mood: "Mood"
+            case .lochia: "Bleeding"
             }
         }
 
@@ -58,6 +66,13 @@ struct LaborEvent: Identifiable, Codable, Hashable {
             case .fed: "waterbottle"
             case .wet: "drop"
             case .dirty: "toilet"
+            case .diaper: "drop.fill"
+            case .sleep: "moon.fill"
+            case .meds: "pills.fill"
+            case .alarm: "alarm.fill"
+            case .pain: "bandage.fill"
+            case .mood: "face.smiling"
+            case .lochia: "drop.triangle.fill"
             }
         }
 
@@ -65,7 +80,12 @@ struct LaborEvent: Identifiable, Codable, Hashable {
         var isWarning: Bool { [.waters, .bleeding, .lessMovement, .pushing].contains(self) }
 
         /// One tap each, many a day: counted, not listed in the summary.
-        var isTally: Bool { [.moved, .fed, .wet, .dirty].contains(self) }
+        var isTally: Bool { self == .moved || isCare }
+
+        /// After-birth logs, kept out of the labor timeline.
+        var isCare: Bool { isBaby || isMom || self == .alarm }
+        var isBaby: Bool { [.fed, .wet, .dirty, .diaper, .sleep].contains(self) }
+        var isMom: Bool { [.meds, .pain, .mood, .lochia].contains(self) }
     }
 
     enum Fluid: String, Codable, CaseIterable {
@@ -82,19 +102,82 @@ struct LaborEvent: Identifiable, Codable, Hashable {
         var isUrgent: Bool { self == .greenBrown || self == .smelly }
     }
 
+    enum Diaper: String, Codable, CaseIterable {
+        case wet, dirty, both, dry
+        var title: String { rawValue.capitalized }
+    }
+
+    enum Feed: String, Codable, CaseIterable {
+        case breast, pumped, formula, solids
+        var title: String {
+            switch self {
+            case .breast: "Breastfeeding"
+            case .pumped: "Breast milk bottle"
+            case .formula: "Formula"
+            case .solids: "Solids"
+            }
+        }
+        var isBottle: Bool { self == .pumped || self == .formula }
+    }
+
     var id = UUID()
     var kind: Kind
     var time: Date
     var fluid: Fluid?
     var text: String?
     var stage: LaborStage?
+    /// Sleep end; nil while asleep.
+    var end: Date?
+    /// ml for a bottle, 0–10 pain, 1–5 mood.
+    var level: Int?
+    var diaper: Diaper?
+    var feed: Feed?
+    var note: String?
+    /// The alarm an `.alarm` (or older `.meds`) entry belongs to.
+    var med: UUID?
+    /// "baby" or "mom" for a note written from that history; nil for labor.
+    var about: String?
+
+    func isShown(in tab: CareTab) -> Bool {
+        let isNote = kind == .note
+        switch tab {
+        case .all: return true
+        case .baby: return kind.isBaby || (isNote && about == "baby")
+        case .mom: return kind.isMom || (isNote && about == "mom")
+        case .labor: return !kind.isCare && (!isNote || about == nil)
+        }
+    }
+
+    var wets: Bool { kind == .wet || (kind == .diaper && [nil, .wet, .both].contains(diaper)) }
+    var dirties: Bool { kind == .dirty || (kind == .diaper && [.dirty, .both].contains(diaper)) }
 
     var title: String {
+        switch kind {
+        case .diaper: return diaper?.title ?? "Diaper"
+        case .sleep: return end.map { "Sleep · " + LaborAnalysis.span($0.timeIntervalSince(time)) } ?? "Sleeping"
+        case .fed:
+            guard let feed else { return [text, level.map { "\($0) ml" }].compactMap { $0 }.joined(separator: " · ").nilIfEmpty ?? "Feed" }
+            let amount = level.map { feed == .breast ? "\($0) min" : feed == .solids ? "" : "\($0) ml" }
+            return [feed.title, amount?.nilIfEmpty, feed == .breast ? text : nil].compactMap { $0 }.joined(separator: " · ")
+        case .pain: return level.map { "Pain · \($0) / 10" } ?? "Pain"
+        case .mood: return level.map { "Mood · " + Self.moods[$0 - 1] } ?? "Mood"
+        case .alarm: return text.flatMap { $0.isEmpty ? nil : $0 } ?? kind.title
+        case .meds, .lochia: return text.flatMap { $0.isEmpty ? nil : "\(kind.title) · \($0)" } ?? kind.title
+        default: break
+        }
         if let stage, kind == .stage { return stage.title }
         if let fluid, kind == .waters { return "\(kind.title) · \(fluid.title.lowercased())" }
         if let text, !text.isEmpty { return kind == .note ? text : "\(kind.title) · \(text)" }
         return kind.title
     }
+}
+
+private extension String {
+    var nilIfEmpty: String? { isEmpty ? nil : self }
+}
+
+extension LaborEvent {
+    static let moods = ["Low", "Down", "Okay", "Good", "Great"]
 }
 
 /// Where in labor you are; picked by you, suggested by the timing.
@@ -156,25 +239,13 @@ struct LaborProfile: Codable, Identifiable, Equatable {
     var settings = LaborSettings()
     var contractions: [Contraction] = []
     var events: [LaborEvent] = []
-    var prep: Set<PrepItem> = []
+    var meds: [Medicine]?
     var notYet: StageDismissal?
 
-    /// Ticked by hand, or done by what's already in the plan.
-    func isDone(_ item: PrepItem) -> Bool {
-        prep.contains(item) || (item == .plan && settings.setupDone) || (item == .phone && !settings.phone.isEmpty)
-    }
-
-    /// A new labor keeps how you get to the hospital; the rest is answered again in setup.
     static func next(after previous: LaborProfile?, name: String) -> LaborProfile {
         var profile = LaborProfile(name: name)
-        if let old = previous?.settings {
-            profile.settings.hospital = old.hospital
-            profile.settings.phone = old.phone
-            profile.settings.emergency = old.emergency
-            profile.settings.travelMinutes = old.travelMinutes
-            profile.settings.transport = old.transport
-            profile.settings.firstBaby = false
-        }
+        profile.settings = LaborSettings()
+        profile.meds = previous?.meds
         return profile
     }
 }
@@ -189,8 +260,35 @@ extension LaborProfile {
         settings = try c.decodeIfPresent(LaborSettings.self, forKey: .settings) ?? LaborSettings()
         contractions = try c.decodeIfPresent([Contraction].self, forKey: .contractions) ?? []
         events = try c.decodeIfPresent([LaborEvent].self, forKey: .events) ?? []
-        prep = Set((try? c.decodeIfPresent([String].self, forKey: .prep))?.compactMap(PrepItem.init) ?? [])
+        meds = try c.decodeIfPresent([Medicine].self, forKey: .meds)
         notYet = try? c.decodeIfPresent(StageDismissal.self, forKey: .notYet)
+    }
+}
+
+/// Items taken out of a labor, with where they sat, so Undo puts back just these.
+struct LaborRemoval {
+    var contractions: [(index: Int, item: Contraction)] = []
+    var events: [(index: Int, item: LaborEvent)] = []
+
+    var isEmpty: Bool { contractions.isEmpty && events.isEmpty }
+
+    init() {}
+
+    init(taking ids: Set<UUID>, from profile: LaborProfile) {
+        contractions = profile.contractions.enumerated().filter { ids.contains($0.element.id) }.map { ($0.offset, $0.element) }
+        events = profile.events.enumerated().filter { ids.contains($0.element.id) }.map { ($0.offset, $0.element) }
+    }
+
+    /// Skips ids already back; everything added since stays.
+    func restore(into profile: inout LaborProfile) {
+        Self.insert(contractions, into: &profile.contractions)
+        Self.insert(events, into: &profile.events)
+    }
+
+    private static func insert<T: Identifiable>(_ items: [(index: Int, item: T)], into list: inout [T]) {
+        for (index, item) in items.sorted(by: { $0.index < $1.index }) where !list.contains(where: { $0.id == item.id }) {
+            list.insert(item, at: min(index, list.count))
+        }
     }
 }
 

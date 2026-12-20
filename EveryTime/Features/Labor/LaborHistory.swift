@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Every contraction, event and stage, newest first, by day. Today and yesterday open, older days fold.
-/// Tap a row to fix it; swipe or long-press to delete. A folded day deletes as a whole.
+/// Every contraction, event and stage, newest first, by day, all days open.
+/// Tap a row to fix it; swipe or long-press to delete. A day header deletes the whole day.
 struct LaborHistory: View {
     let analysis: LaborAnalysis
     let contractions: [Contraction]
@@ -9,8 +9,10 @@ struct LaborHistory: View {
     let edit: (Contraction) -> Void
     let editEvent: (LaborEvent) -> Void
     let delete: ([UUID]) -> Void
+    let addKind: (LaborEvent.Kind) -> Void
+    let addNote: () -> Void
+    var marks: JoinMarks?
 
-    @State private var toggled: Set<Date> = []
     @State private var confirmsDay: Date?
 
     private enum Item: Identifiable {
@@ -23,24 +25,31 @@ struct LaborHistory: View {
 
     var body: some View {
         let calendar = Calendar.current
-        let items = (contractions.map(Item.contraction) + events.map(Item.event)).sorted { $0.time > $1.time }
+        let items = (contractions.map(Item.contraction) + events.filter { $0.isShown(in: .labor) }.map(Item.event)).sorted { $0.time > $1.time }
         let days = Dictionary(grouping: items) { calendar.startOfDay(for: $0.time) }
-        let recent = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: analysis.now)) ?? analysis.now
         let intervals = LaborAnalysis.allIntervals(contractions)
         Section {
             if items.isEmpty {
                 Text("Contractions and events you log show up here").font(.subheadline).foregroundStyle(.secondary).laborRow()
             }
+            if let chip = marks?.chip(for: items.map(\.id)) { chip.laborRow() }
             ForEach(days.keys.sorted(by: >), id: \.self) { day in
                 let dayItems = days[day] ?? []
-                let isOpen = (day >= recent) != toggled.contains(day)
-                dayRow(day, items: dayItems, isOpen: isOpen)
-                if isOpen {
-                    ForEach(dayItems) { row($0, intervals: intervals) }
-                }
+                dayRow(day, items: dayItems)
+                ForEach(dayItems) { row($0, intervals: intervals) }
             }
         } header: {
-            SectionLabel("Timeline").textCase(nil)
+            HStack {
+                SectionLabel("Timeline")
+                Spacer()
+                Menu {
+                    ForEach([LaborEvent.Kind.waters, .bleeding, .show, .rested], id: \.self) { kind in
+                        Button(kind.title, systemImage: kind.symbol) { addKind(kind) }
+                    }
+                    Button("Note", systemImage: LaborEvent.Kind.note.symbol, action: addNote)
+                } label: { Label("Add", systemImage: "plus.circle").font(.subheadline) }
+            }
+            .textCase(nil)
         } footer: {
             if !items.isEmpty {
                 Text("Tap a row to fix it. Swipe left or long-press to delete.").font(.caption).laborRow()
@@ -55,19 +64,12 @@ struct LaborHistory: View {
         }
     }
 
-    private func dayRow(_ day: Date, items: [Item], isOpen: Bool) -> some View {
-        Button {
-            withAnimation(.snappy) { if toggled.contains(day) { toggled.remove(day) } else { toggled.insert(day) } }
-        } label: {
-            HStack {
-                Text(day, format: .dateTime.weekday(.wide).month(.abbreviated).day()).font(.subheadline.weight(.semibold))
-                Text("^[\(items.filter(\.isContraction).count) contraction](inflect: true)").font(.label).foregroundStyle(.secondary)
-                Spacer()
-                Image(systemName: "chevron.right").rotationEffect(.degrees(isOpen ? 90 : 0)).foregroundStyle(.tertiary)
-            }
-            .contentShape(Rectangle())
+    private func dayRow(_ day: Date, items: [Item]) -> some View {
+        HStack {
+            Text(day, format: .dateTime.weekday(.wide).month(.abbreviated).day()).font(.subheadline.weight(.semibold))
+            Text("^[\(items.filter(\.isContraction).count) contraction](inflect: true)").font(.label).foregroundStyle(.secondary)
+            Spacer()
         }
-        .buttonStyle(.plain)
         .laborRow()
         .swipeActions { Button("Delete day", role: .destructive) { confirmsDay = day } }
         .contextMenu { Button("Delete day", systemImage: "trash", role: .destructive) { confirmsDay = day } }
@@ -77,7 +79,7 @@ struct LaborHistory: View {
     private func row(_ item: Item, intervals: [UUID: TimeInterval]) -> some View {
         switch item {
         case .contraction(let c):
-            Button { edit(c) } label: { ContractionRow(contraction: c, interval: intervals[c.id], now: analysis.now) }
+            Button { edit(c) } label: { ContractionRow(contraction: c, interval: intervals[c.id], now: analysis.now, author: marks?.author(of: c.id)) }
                 .buttonStyle(.plain)
                 .laborRow()
                 .swipeActions { Button("Delete", role: .destructive) { delete([c.id]) } }
@@ -93,6 +95,7 @@ struct LaborHistory: View {
                         .font(.subheadline.weight(e.kind == .stage ? .semibold : .regular))
                         .foregroundStyle(e.kind.isWarning ? Theme.Tone.warn : e.kind == .stage ? Color.accentColor : .primary)
                     Spacer()
+                    if let author = marks?.author(of: e.id) { AuthorDot(person: author) }
                 }
                 .contentShape(Rectangle())
             }
@@ -111,6 +114,7 @@ private struct ContractionRow: View {
     let contraction: Contraction
     let interval: TimeInterval?
     let now: Date
+    let author: JoinState.Person?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -130,6 +134,7 @@ private struct ContractionRow: View {
             } else if let strength = contraction.strength {
                 Text(strength.title).font(.subheadline)
             }
+            if let author { AuthorDot(person: author) }
         }
         .contentShape(Rectangle())
     }
@@ -148,6 +153,7 @@ struct ContractionEditor: View {
     let save: (Contraction) -> Void
     let delete: () -> Void
     @Environment(\.dismiss) private var dismiss
+    @State private var fit: CGFloat = 520
     @State private var length: Int = 60
 
     var body: some View {
@@ -169,9 +175,10 @@ struct ContractionEditor: View {
                     if let clash { Text("Overlaps the one at \(LaborAnalysis.time(clash.start)).").foregroundStyle(Theme.Tone.bad) }
                 }
                 Section {
-                    Button("Delete contraction", role: .destructive) { delete(); dismiss() }
+                    Button("Delete contraction", role: .destructive) { delete(); dismiss() }.frame(maxWidth: .infinity)
                 }
             }
+            .reportsContentHeight($fit)
             .navigationTitle("Contraction")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -186,7 +193,7 @@ struct ContractionEditor: View {
             }
             .onAppear { length = Int((contraction.length ?? 60).rounded()) }
         }
-        .presentationDetents([.medium])
+        .fitsContent(fit)
     }
 
     private var edited: Contraction {
@@ -209,6 +216,7 @@ struct LaborEventEditor: View {
     let save: (LaborEvent) -> Void
     let delete: () -> Void
     @Environment(\.dismiss) private var dismiss
+    @State private var fit: CGFloat = 320
 
     var body: some View {
         NavigationStack {
@@ -216,9 +224,10 @@ struct LaborEventEditor: View {
                 LabeledContent("What", value: event.title)
                 DatePicker("When", selection: $event.time, in: ...Date.now, displayedComponents: [.date, .hourAndMinute])
                 Section {
-                    Button("Delete", role: .destructive) { delete(); dismiss() }
+                    Button("Delete", role: .destructive) { delete(); dismiss() }.frame(maxWidth: .infinity)
                 }
             }
+            .reportsContentHeight($fit)
             .navigationTitle(event.kind.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -226,6 +235,6 @@ struct LaborEventEditor: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Save") { save(event); dismiss() } }
             }
         }
-        .presentationDetents([.medium])
+        .fitsContent(fit)
     }
 }

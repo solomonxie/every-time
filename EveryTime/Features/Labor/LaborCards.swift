@@ -1,70 +1,9 @@
 import Charts
 import SwiftUI
 
-/// A red note on top, with the number to call as plain text.
-struct FlagBanner: View {
-    let flag: LaborAnalysis.Flag
-    let phone: String
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.Tone.bad)
-            VStack(alignment: .leading, spacing: 8) {
-                Text(flag.text).font(.subheadline).fixedSize(horizontal: false, vertical: true)
-                if !phone.isEmpty {
-                    Text("\(flag.isEmergency ? "Emergency" : "Hospital"): \(phone)")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
-                }
-            }
-            Spacer(minLength: 0)
-        }
-        .tintedCard(Theme.Tone.bad, padding: 14)
-    }
-}
-
-/// What to do now, in plain words.
-struct AdviceView: View {
-    let advice: LaborAnalysis.Advice
-    let phone: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(advice.headline)
-                .font(.system(.title2, design: .rounded, weight: .bold))
-                .foregroundStyle(tint)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(advice.detail)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            if advice.tone == .go, !phone.isEmpty {
-                Text("Hospital: \(phone)")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .textSelection(.enabled)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 4)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var tint: Color {
-        switch advice.tone {
-        case .calm: .primary
-        case .ready: .accentColor
-        case .go: Theme.Tone.good
-        case .urgent: Theme.Tone.bad
-        }
-    }
-}
-
 /// The go rule as three numbers, each against its goal; green once all three are met.
 struct GoalRow: View {
     let check: LaborAnalysis.RuleCheck
-    let firstSign: Bool
 
     var body: some View {
         let rule = check.rule
@@ -99,9 +38,7 @@ struct GoalRow: View {
     }
 
     private func header(_ rule: LaborRule) -> String {
-        if check.isMet { return "Hospital rule \(rule.name) met — call now" }
-        if firstSign { return "Your plan: call at the first sign. Hospital rule \(rule.name), for reference:" }
-        return "Hospital rule \(rule.name): call when all three are ✓"
+        check.isMet ? "\(rule.name) reached" : "\(rule.name): reached when all three are ✓"
     }
 }
 
@@ -150,8 +87,7 @@ struct LaborDetails: View {
     Labor: regular, closer, longer, stronger, and keep going no matter what. \
     "Regular" here means the gaps vary 30% or less — the app's own cut-off; no medical one exists.
 
-    \(LaborGuide.warningSigns) \
-    Your care team's advice comes first. Not a medical device. Sources: Cleveland Clinic, NHS, ACOG, WHO, CDC.
+    A timer, not a medical device: follow your care team's advice.
     """
 }
 
@@ -218,23 +154,11 @@ struct LaborGuide: View {
             step(1, "When a contraction starts, tap the big blue button below.")
             step(2, "When it ends, tap the same button again. It's red while timing.")
             step(3, "Repeat for every contraction, all through labor. Everything is saved.")
-            step(4, "After a few, this spot tells you in plain words: keep timing, or call the hospital.")
-            step(5, "Waters broke, bleeding or baby moving less? Tap \"Waters, bleeding, other…\".")
-            Text("Before labor: in ⚙ add the hospital's phone number and the due date.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            Label(Self.warningSigns, systemImage: "exclamationmark.triangle")
-                .font(.footnote)
-                .foregroundStyle(Theme.Tone.bad)
-                .fixedSize(horizontal: false, vertical: true)
+            step(4, "Waters broke or anything else to note? Tap \"Waters, bleeding, other…\".")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .tintedCard(nil)
     }
-
-    /// CDC Hear Her urgent maternal warning signs, plus labor's own.
-    static let warningSigns = "Call your care team any time for: waters breaking, bleeding, baby moving less, constant pain, fever, "
-        + "bad headache or vision changes, swollen face or hands, chest pain, trouble breathing, or an urge to push."
 
     private func step(_ n: Int, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -244,34 +168,6 @@ struct LaborGuide: View {
                 .frame(width: 24, height: 24)
                 .background(Color.accentColor, in: Circle())
             Text(text).font(.subheadline).fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}
-
-/// First open: build the plan before labor. After Skip it shrinks to one "Finish setup" row.
-struct SetupPrompt: View {
-    let skipped: Bool
-    let start: () -> Void
-    let skip: () -> Void
-
-    var body: some View {
-        if skipped {
-            Button(action: start) {
-                Label("Finish setting up your labor plan", systemImage: "list.bullet.clipboard").font(.subheadline)
-            }
-            .buttonStyle(.soft)
-        } else {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Set up your labor plan").font(.headline)
-                Text("7 quick questions — first baby, hospital, how far, health. The app then knows when you should call and leave.")
-                    .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                HStack {
-                    Button("Start setup", action: start).buttonStyle(.borderedProminent)
-                    Spacer()
-                    Button("Later", action: skip).buttonStyle(.soft)
-                }
-            }
-            .tintedCard(.accentColor)
         }
     }
 }
