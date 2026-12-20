@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=../labor/redesign/c.css><script src=../labor/redesign/c.js></script><style>
+.wr{display:flex;align-items:stretch;margin:6px 0;height:62px}.lb{width:150px;padding:2px 6px}.lb b{font-size:15px}.lb .t{font-size:22px;font-weight:700;display:flex;align-items:baseline;gap:5px}
+.st{flex:1;display:flex;gap:0;overflow:hidden;position:relative}.hc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px}
+.n{background:#cbd5e1}.d{background:#fde68a}.k{background:#c7d2fe}.mid{background:#a5b4fc;font-weight:700}
+.pill{font-size:10px;font-weight:700;border-radius:99px;padding:1px 7px;color:#fff}.tm{background:#f97316}.yd{background:#6366f1}.td{background:#9ca3af}
+.cur{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#2563eb}
+</style></head><body><div class=ph id=a></div><div class=ph id=b></div><div class=ph id=c></div><script>
+const cap=(t,s)=>'<div style="margin:0 0 8px"><b style="font-size:14px">'+t+'</b><div class=mut style="font-size:12px">'+s+'</div></div>';
+const rows=[['🏠 Beijing','5:57','pm','Thu Dec 19',0,'+0'],['London','9:57','am','Thu Dec 19',0,'-8h'],['New York','4:57','am','Thu Dec 19',0,'-13h'],['Los Angeles','1:57','am','Thu Dec 19',0,'-16h'],['Sydney','8:57','pm','Fri Dec 20',1,'+3h'],['Auckland','10:57','pm','Fri Dec 20',1,'+5h']];
+const cells=(r,kind)=>{let h=[];for(let i=-3;i<=4;i++){const hr=(parseInt(r[1])+i+24)%24;const mid=(parseInt(r[1])+(r[2]=='pm'&&parseInt(r[1])<12?12:0)+i)%24==0;const c=mid?'mid':(hr>=7&&hr<=19)?'d':'n';h.push('<div class="hc '+c+'">'+(mid?(kind=='C'?'<span style="font-size:9px">'+(r[4]?'Sat':'Fri')+'</span><b>'+(r[4]?'21':'20')+'</b>':'<b>0</b>'):'<span>'+hr+'</span>')+'</div>')}return '<div class=st>'+h.join('')+'<div class=cur></div></div>'};
+const rel=r=>r[4]?'<span class="pill tm">Tomorrow</span>':'';
+const A=r=>'<div class=wr><div class=lb><b>'+r[0]+'</b><div class=t>'+r[1]+'<small style="font-size:11px">'+r[2]+'</small></div><div class=mut style="font-size:11px">'+r[3]+' · '+r[5]+'</div></div>'+cells(r)+'</div>';
+const B=r=>'<div class=wr><div class=lb><b>'+r[0]+'</b><div class=t>'+r[1]+'<small style="font-size:11px">'+r[2]+'</small>'+(r[4]?'<span class="pill tm">Tomorrow</span>':'<span class="pill td">Today</span>')+'</div><div class=mut style="font-size:11px">'+r[3].slice(4)+' · '+r[5]+'</div></div>'+cells(r)+'</div>';
+const C=r=>'<div class=wr><div class=lb><b>'+r[0]+'</b><div class=t>'+r[1]+'<small style="font-size:11px">'+r[2]+'</small></div><div class=mut style="font-size:11px">'+r[3].slice(0,3)+(r[4]?' · <b style="color:#f97316">+1 day</b>':'')+' · '+r[5]+'</div></div>'+cells(r,'C')+'</div>';
+const head=t=>'<div class="row sp" style="margin:4px 0 8px"><h1 style="margin:0">'+t+'</h1><span class=mut>Thu, Dec 19 · 5:57 PM</span></div>';
+a.innerHTML=cap('A · Full date under every city','Always shows weekday + month + day at the cursor time, next to the offset. Rows on another day than home get the date in orange.')+head('World')+rows.map(r=>A(r).replace(r[4]?'class=mut':'__','class=mut style="color:#f97316;font-weight:600;font-size:11px"')).join('');
+b.innerHTML=cap('B · Today / Tomorrow / Yesterday pill','A pill next to the time says how the day compares to home. Date text stays small below. Easiest to read at a glance.')+head('World')+rows.map(B).join('');
+c.innerHTML=cap('C · Date inside the strip too','Same label as B plus "+1 day". Midnight cells show weekday and date (Fri 20 / Sat 21) so you see where the day changes along the strip.')+head('World')+rows.map(C).join('');
+</script></body></html>

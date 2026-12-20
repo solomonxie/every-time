@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=../labor/redesign/c.css><script src=../labor/redesign/c.js></script><style>
+.wr{display:flex;align-items:stretch;margin:6px 0;height:58px}.lb{width:132px;padding:2px 6px}.lb b{font-size:14px}.lb .t{font-size:21px;font-weight:700}
+.st{flex:1;display:flex;overflow:hidden;position:relative;border-radius:10px}.hc{flex:1;display:flex;align-items:center;justify-content:center;font-size:12px;position:relative}
+.cur{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#2563eb;z-index:3}
+.dh{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 2px;padding:5px 8px;background:#e5e7eb;border-radius:8px;font-size:12px;font-weight:700}
+.chip{position:absolute;left:4px;top:4px;z-index:4;font-size:10px;font-weight:700;color:#fff;border-radius:99px;padding:1px 7px}
+.big{width:54px;text-align:center;border-left:1px solid #e5e7eb;display:flex;flex-direction:column;justify-content:center}.big b{font-size:24px;line-height:1}.big span{font-size:10px;color:#6b7280;font-weight:700}
+</style></head><body><div class=ph id=a></div><div class=ph id=b></div><div class=ph id=c></div><script>
+const cap=(t,s)=>'<div style="margin:0 0 8px"><b style="font-size:14px">'+t+'</b><div class=mut style="font-size:12px">'+s+'</div></div>';
+const R=[['🏠 Beijing',17,57,'Thu','Dec 19',0],['London',9,57,'Thu','Dec 19',0],['New York',4,57,'Thu','Dec 19',0],['Los Angeles',1,57,'Thu','Dec 19',0],['Sydney',20,57,'Fri','Dec 20',1],['Auckland',22,57,'Fri','Dec 20',1]];
+const tm=r=>{const h=r[1]%12||12;return h+':'+r[2]+'<small style="font-size:11px"> '+(r[1]<12?'am':'pm')+'</small>'};
+const col=(d,h)=>d==0?(h>=7&&h<19?'#fde68a':'#cbd5e1'):(h>=7&&h<19?'#fcd9a8':'#c4b5fd');
+const tl=(r,tint,chipText)=>{let c='';for(let i=-3;i<=4;i++){let h=(r[1]+i+24)%24,day=r[5]+(r[1]+i>=24?1:(r[1]+i<0?-1:0));c+='<div class=hc style="background:'+(tint?col(day,h):(h>=7&&h<19?'#fde68a':'#cbd5e1'))+';'+(h==0?'box-shadow:inset 3px 0 #4f46e5':'')+'">'+(h==0?'<b>0</b>':h)+'</div>'}return '<div class=st>'+(chipText?'<span class=chip style="background:'+(r[5]?'#f97316':'#64748b')+'">'+chipText+'</span>':'')+c+'<div class=cur></div></div>'};
+const head='<div class="row sp" style="margin:4px 0 4px"><h1 style="margin:0">World</h1><span class=mut style="font-size:12px">Thu, Dec 19 · 5:57 PM</span></div>';
+a.innerHTML=cap('D · Grouped under date headers','Rows are grouped by their calendar date, so each time zone sits under "Thursday, Dec 19" or "Friday, Dec 20". No date text on the rows.')+head
++'<div class=dh><span>THURSDAY · DEC 19</span><span class=mut>same as home</span></div>'+R.slice(0,4).map(r=>'<div class=wr><div class=lb><b>'+r[0]+'</b><div class=t>'+tm(r)+'</div></div>'+tl(r,0)+'</div>').join('')
++'<div class=dh style="background:#ffedd5"><span>FRIDAY · DEC 20</span><span style="color:#c2410c">1 day ahead</span></div>'+R.slice(4).map(r=>'<div class=wr><div class=lb><b>'+r[0]+'</b><div class=t>'+tm(r)+'</div></div>'+tl(r,0)+'</div>').join('');
+b.innerHTML=cap('E · Strip tinted per day with a date chip','Each calendar day has its own tint along the strip; a chip pinned at the left of every strip names the date under the cursor ("Thu 19", "Fri 20"). Day changes are visible while scrolling.')+head
++R.map(r=>'<div class=wr><div class=lb><b>'+r[0]+'</b><div class=t>'+tm(r)+'</div></div>'+tl(r,1,r[3]+' '+r[4].split(' ')[1])+'</div>').join('');
+c.innerHTML=cap('F · Date column at the right edge','A fixed column with a big day number and weekday, like a calendar page. Orange when different from home. Strip keeps its width.')+head
++R.map(r=>'<div class=wr><div class=lb><b>'+r[0]+'</b><div class=t>'+tm(r)+'</div></div>'+tl(r,0)+'<div class=big><b style="color:'+(r[5]?'#f97316':'#111')+'">'+r[4].split(' ')[1]+'</b><span style="color:'+(r[5]?'#f97316':'')+'">'+r[3].toUpperCase()+'</span></div></div>').join('');
+</script></body></html>

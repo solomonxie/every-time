@@ -70,7 +70,7 @@ enum HourShade {
 /// a fixed center cursor whose instant drives every label.
 struct TimelineGrid: View {
     static let cellWidth: CGFloat = 40
-    static let rowHeight: CGFloat = 56
+    static let rowHeight: CGFloat = 66
     static let rowGap: CGFloat = 6
     static let labelWidth: CGFloat = 156
     static let topInset: CGFloat = 28
@@ -248,17 +248,16 @@ private struct CursorLabel: View {
                     }
                     Text(row.city.name).font(.cardTitle).lineLimit(1).minimumScaleFactor(0.75)
                 }
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Text(cursor.formatted(Date.FormatStyle(timeZone: tz).hour().minute()))
-                        .font(.clock(22))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .contentTransition(.numericText())
-                    Text(secondary(tz))
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+                Text(cursor.formatted(Date.FormatStyle(timeZone: tz).hour().minute()))
+                    .font(.clock(22))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .contentTransition(.numericText())
+                Text(secondary(tz))
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(isOtherDay(tz) ? Color.orange : Color.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if isEditing {
@@ -268,12 +267,14 @@ private struct CursorLabel: View {
         .padding(.horizontal, 8)
     }
 
-    /// Offset, prefixed with the weekday when the city is on another day.
+    /// Date there, then the offset from here.
     private func secondary(_ tz: TimeZone) -> String {
-        let day = cursor.formatted(Date.FormatStyle(timeZone: tz).weekday(.abbreviated))
-        let localDay = cursor.formatted(Date.FormatStyle().weekday(.abbreviated))
-        return [day == localDay ? nil : day, row.city.offsetLabel(at: cursor)]
-            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        let date = cursor.formatted(Date.FormatStyle(timeZone: tz).month(.abbreviated).day())
+        return [date, row.city.offsetLabel(at: cursor)].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    private func isOtherDay(_ tz: TimeZone) -> Bool {
+        cursor.formatted(Date.FormatStyle(timeZone: tz).year().month().day()) != cursor.formatted(Date.FormatStyle().year().month().day())
     }
 }
 
