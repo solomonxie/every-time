@@ -79,7 +79,7 @@ struct CarePage: View {
     @State private var filter: LaborEvent.Kind?
 
     private var stage: PostpartumStage { PostpartumStage(birth: birth, now: now) }
-    private var kinds: [LaborEvent.Kind] { tab == .baby ? [.fed, .diaper, .sleep] : stage.momKinds }
+    private var kinds: [LaborEvent.Kind] { tab == .baby ? [.fed, .diaper] : stage.momKinds }
     private var mine: [LaborEvent] {
         events.filter { $0.isShown(in: tab) }.sorted { $0.time > $1.time }
     }
@@ -127,16 +127,26 @@ struct CarePage: View {
                               isToday: calendar.isDate(group.day, inSameDayAs: now))
                     .laborRow()
             }
-            ForEach(group.events) { event in
+            ForEach(Array(group.events.enumerated()), id: \.element.id) { index, event in
                 Button { edit(event) } label: { row(event) }
                     .buttonStyle(.plain)
                     .laborRow()
                     .swipeActions { Button("Delete", role: .destructive) { delete(event.id) } }
+                if tab == .baby, filter == nil, index + 1 < group.events.count,
+                   let quiet = quietGap(after: group.events[index + 1], before: event) {
+                    Text(quiet).font(.caption).foregroundStyle(.purple).padding(.leading, 40).laborRow()
+                }
             }
         }
     }
 
     private var calendar: Calendar { .current }
+
+    private func quietGap(after earlier: LaborEvent, before later: LaborEvent) -> String? {
+        guard DaySummary.counts(earlier), DaySummary.counts(later) else { return nil }
+        let gap = later.time.timeIntervalSince(earlier.end ?? earlier.time)
+        return gap >= 30 * 60 ? LaborAnalysis.span(gap) + " quiet" : nil
+    }
 
     private func dayGroups(_ list: [LaborEvent]) -> [(day: Date, events: [LaborEvent])] {
         var out: [(day: Date, events: [LaborEvent])] = []
@@ -150,7 +160,6 @@ struct CarePage: View {
 
     private func tap(_ kind: LaborEvent.Kind) {
         if kind == .diaper { add(.diaper) }
-        else if kind == .sleep, let open = events.last(where: \.isAsleep) { edit(open) }
         else { log(kind) }
     }
 
@@ -158,12 +167,6 @@ struct CarePage: View {
         let past = events.filter { $0.kind == kind && $0.time <= now }
         let last = past.max { ($0.end ?? $0.time) < ($1.end ?? $1.time) }
         let detail: String = {
-            if kind == .sleep {
-                if let open = events.last(where: \.isAsleep) { return "asleep " + LaborAnalysis.span(now.timeIntervalSince(open.time)) }
-                let awakeSince = events.filter { [.sleep, .fed, .diaper, .wet, .dirty].contains($0.kind) && $0.time <= now }
-                    .map { $0.end ?? $0.time }.max()
-                return awakeSince.map { "awake " + LaborAnalysis.span(now.timeIntervalSince($0)) } ?? "not yet"
-            }
             guard let last else { return "not yet" }
             return LaborAnalysis.span(now.timeIntervalSince(last.end ?? last.time)) + " ago"
         }()
