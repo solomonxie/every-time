@@ -98,3 +98,25 @@ struct DiaperFields: View {
         }
     }
 }
+
+extension LaborEvent.Kind {
+    var icon: Image { self == .diaper ? Image("Diaper") : Image(systemName: symbol) }
+}
+
+extension LaborEvent {
+    /// The list badge: what happened in the diaper, in pictures.
+    var diaperBadge: (text: String, tint: Color)? {
+        switch kind {
+        case .wet: ("💧", .yellow)
+        case .dirty: ("💩", .brown)
+        case .diaper:
+            switch diaper {
+            case .wet?: ("💧", .yellow)
+            case .dirty?: ("💩", .brown)
+            case .both?: ("💧💩", .orange)
+            default: nil
+            }
+        default: nil
+        }
+    }
+}

@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><script src=c.js></script><style>
+.g3{display:flex;gap:8px;margin:8px 0}.g3>div{flex:1;border-radius:16px;padding:10px 4px;text-align:center;color:#fff;font-weight:700;font-size:13px}.g3 small{display:block;font-weight:500;opacity:.9;font-size:10px;margin-top:1px}
+.st{display:flex;gap:8px}.st>div{flex:1;border-radius:18px;background:var(--card);padding:11px 10px}.st b{font:600 24px ui-rounded,-apple-system;display:block}.st small{display:block;font-size:11px;color:var(--mut)}.st i{display:block;margin-top:2px;font-style:normal;font-size:11px;font-weight:600}
+.up{color:#16a34a}.dn{color:#dc2626}.fl{color:#64748b}
+.ln{position:relative;height:22px;border-radius:7px;background:var(--card);margin:5px 0}.ln s{position:absolute;top:0;bottom:0;border-radius:7px;background:#7c3aed;text-decoration:none}.ln u{position:absolute;top:5px;width:12px;height:12px;border-radius:50%;text-decoration:none}
+.hx{display:flex;justify-content:space-between;font-size:9px;color:var(--mut);margin:0 0 2px 38px}
+.lb{position:absolute;left:6px;top:3px;font-size:13px}
+.ch{display:inline-flex;gap:4px;align-items:center;padding:3px 8px;border-radius:99px;background:var(--card);font-size:11px;font-weight:600;margin-right:4px}
+.rg{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 17px ui-rounded;margin:0 auto 4px}
+.hr{padding:9px 11px;border-radius:13px;background:var(--card);margin-top:6px;font-size:13px}
+</style></head><body><div class=ph id=pa></div><div class=ph id=pb></div><div class=ph id=pc></div><script>
+const mk=(t,s)=>'<div style="margin:0 0 6px"><b style="font-size:14px">'+t+'</b><div class=mut style="font-size:11.5px">'+s+'</div></div>';
+const ttl='<div class="row sp" style="margin:0 0 4px"><b style="font-size:16px;margin:auto">Maya</b></div><div class=row style="gap:6px"><span class=pill>Day 5 · Week 1</span><span class=pill style="background:#dbeafe;color:#1d4ed8">Alarms · next 9:55</span></div>';
+const tl3='<div class=g3><div style="background:#3b82f6">🍼 Feed<small>52 m ago</small></div><div style="background:#f59e0b">💧 Diaper<small>1 h 42 m ago</small></div><div style="background:#a855f7">🌙 Sleep<small>awake 1 h 20 m</small></div></div>';
+const hrs='<div class=hx><span>12a</span><span>6a</span><span>12p</span><span>6p</span><span>12a</span></div>';
+const dotf=(p)=>'<u style="left:'+p+'%;background:#3b82f6"></u>',dotd=(p)=>'<u style="left:'+p+'%;background:#f59e0b"></u>',slp=(a,b)=>'<s style="left:'+a+'%;width:'+(b-a)+'%"></s>';
+const hist='<div class=lbl style="margin:12px 0 4px">TODAY</div><div class=hr>🍼 <b>Feed</b> · 8:48 PM · 15 m</div><div class=hr>💧 <b>Diaper</b> · Poop · 7:58 PM</div><div class=hr>🌙 <b>Sleep</b> · 6:10 – 7:40 PM · 1 h 30 m</div>';
+pa.innerHTML=mk('A · Today strip with change from yesterday','Three numbers right under the buttons. Small arrows say more / less than yesterday. Tap for the full day.')+ttl+tl3
++'<div class=lbl style="margin:10px 0 6px">TODAY SO FAR · 9:40 PM</div><div class=st><div>🍼<b>7</b><small>feeds</small><i class=up>▲ 1 vs yesterday</i></div><div>💧<b>6</b><small>4 pee · 2 poop</small><i class=fl>= same</i></div><div>🌙<b>13 h 10</b><small>asleep</small><i class=dn>▼ 40 m</i></div></div>'
++'<div class="card row sp" style="margin-top:8px;font-size:12px"><span>Longest sleep <b>3 h 05</b></span><span>Longest gap between feeds <b>3 h 20</b></span></div>'+hist;
+pb.innerHTML=mk('B · The day as a 24-hour picture','Feeds and diapers are dots, sleep is a bar, on one strip per kind. You see the rhythm at a glance, with the totals under it.')+ttl+tl3
++'<div class=lbl style="margin:10px 0 2px">TODAY</div>'+hrs
++'<div class=ln><span class=lb>🍼</span>'+[6,14,22,30,45,58,70,84].map(dotf).join('')+'</div>'
++'<div class=ln><span class=lb>💧</span>'+[8,15,24,36,48,57,66,80,90].map(dotd).join('')+'</div>'
++'<div class=ln><span class=lb>🌙</span>'+slp(0,22)+slp(28,34)+slp(40,52)+slp(60,66)+slp(76,86)+'</div>'
++'<div style="margin:8px 0 0"><span class=ch>🍼 7 feeds</span><span class=ch>💧 4 pee · 2 poop</span><span class=ch>🌙 13 h 10</span></div>'
++'<div class="row mut" style="font-size:11px;margin-top:6px"><span style="width:10px;height:10px;border-radius:50%;background:#3b82f6"></span>feed<span style="width:10px;height:10px;border-radius:50%;background:#f59e0b"></span>diaper<span style="width:18px;height:8px;border-radius:5px;background:#7c3aed"></span>sleep · tap a day to scroll back</div>'+hist;
+pc.innerHTML=mk('C · Progress against what is typical, and a total on every day','Rings fill toward the usual range for her age (feeds 8–12, wet diapers 6+ from day 5, ranges to be checked with the paediatrician). Each past day in History shows its totals.')+ttl+tl3
++'<div class=lbl style="margin:10px 0 8px">TODAY · DAY 5 TYPICAL</div><div class=row style="gap:6px;text-align:center"><div style="flex:1"><div class=rg style="background:conic-gradient(#3b82f6 0 75%,var(--card) 0)"><span style="background:var(--bg);width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center">7</span></div><small>feeds<br><span class=mut>8–12</span></small></div><div style="flex:1"><div class=rg style="background:conic-gradient(#f59e0b 0 100%,var(--card) 0)"><span style="background:var(--bg);width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center">4</span></div><small>wet diapers<br><span class=mut>6+</span></small></div><div style="flex:1"><div class=rg style="background:conic-gradient(#a855f7 0 82%,var(--card) 0)"><span style="background:var(--bg);width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px">13h</span></div><small>sleep<br><span class=mut>14–17 h</span></small></div></div>'
++'<div class=lbl style="margin:14px 0 4px">HISTORY</div><div class=hr><div class="row sp"><b>Today</b><span class=mut style="font-size:11px">so far</span></div><div style="margin-top:5px"><span class=ch>🍼 7</span><span class=ch>💧 6</span><span class=ch>🌙 13 h 10</span></div></div>'
++'<div class=hr><div class="row sp"><b>Sat, Dec 20</b></div><div style="margin-top:5px"><span class=ch>🍼 9</span><span class=ch>💧 6</span><span class=ch>🌙 13 h 50</span></div></div>'
++'<div class=hr><div class="row sp"><b>Fri, Dec 19</b></div><div style="margin-top:5px"><span class=ch>🍼 8</span><span class=ch>💧 5</span><span class=ch>🌙 14 h 20</span></div></div>';
+</script></body></html>

@@ -121,12 +121,31 @@ struct CarePage: View {
         if shown.isEmpty {
             Text("Nothing logged yet").font(.subheadline).foregroundStyle(.secondary).laborRow()
         }
-        ForEach(shown) { event in
-            Button { edit(event) } label: { row(event) }
-                .buttonStyle(.plain)
-                .laborRow()
-                .swipeActions { Button("Delete", role: .destructive) { delete(event.id) } }
+        ForEach(dayGroups(shown), id: \.day) { group in
+            if tab == .baby, filter == nil {
+                DaySummaryBox(day: group.day, summary: DaySummary(day: group.day, events: events, now: now),
+                              isToday: calendar.isDate(group.day, inSameDayAs: now))
+                    .laborRow()
+            }
+            ForEach(group.events) { event in
+                Button { edit(event) } label: { row(event) }
+                    .buttonStyle(.plain)
+                    .laborRow()
+                    .swipeActions { Button("Delete", role: .destructive) { delete(event.id) } }
+            }
         }
+    }
+
+    private var calendar: Calendar { .current }
+
+    private func dayGroups(_ list: [LaborEvent]) -> [(day: Date, events: [LaborEvent])] {
+        var out: [(day: Date, events: [LaborEvent])] = []
+        for event in list {
+            let day = calendar.startOfDay(for: event.time)
+            if let last = out.last, last.day == day { out[out.count - 1].events.append(event) }
+            else { out.append((day, [event])) }
+        }
+        return out
     }
 
     private func tap(_ kind: LaborEvent.Kind) {
@@ -137,7 +156,6 @@ struct CarePage: View {
 
     private func tile(_ kind: LaborEvent.Kind) -> some View {
         let past = events.filter { $0.kind == kind && $0.time <= now }
-        let asleep = kind == .sleep && events.contains { $0.kind == .sleep && $0.end == nil }
         let last = past.max { ($0.end ?? $0.time) < ($1.end ?? $1.time) }
         let detail: String = {
             if kind == .sleep {
@@ -149,14 +167,9 @@ struct CarePage: View {
             guard let last else { return "not yet" }
             return LaborAnalysis.span(now.timeIntervalSince(last.end ?? last.time)) + " ago"
         }()
-        let ring: Date? = kind == .fed ? alarms[.feed] : kind == .diaper ? alarms[.diaper] : nil
         return Button { tap(kind) } label: {
             VStack(spacing: 4) {
-                if let ring {
-                    Text("⏰ " + ring.formatted(date: .omitted, time: .shortened)).font(.caption2.weight(.semibold))
-                        .padding(.horizontal, 6).padding(.vertical, 2).background(.white.opacity(0.25), in: Capsule())
-                }
-                Image(systemName: kind.symbol).font(.title)
+                kind.icon.resizable().scaledToFit().frame(width: 34, height: 34)
                 Text(kind.tileTitle).font(.headline)
                 Text(detail).font(.caption).opacity(0.85)
             }
@@ -173,7 +186,7 @@ struct CarePage: View {
             Spacer()
             Menu {
                 ForEach(tab == .baby ? [LaborEvent.Kind.fed, .diaper, .sleep] : [.lochia, .pain, .meds], id: \.self) { kind in
-                    Button(kind.tileTitle, systemImage: kind.symbol) { add(kind) }
+                    Button { add(kind) } label: { Label { Text(kind.tileTitle) } icon: { kind.icon } }
                 }
                 Button("Note", systemImage: LaborEvent.Kind.note.symbol, action: addNote)
             } label: { Label("Add", systemImage: "plus.circle").font(.subheadline) }
@@ -201,9 +214,14 @@ struct CarePage: View {
         HStack(spacing: 12) {
             Text(LaborAnalysis.time(event.time)).font(.clock(15, weight: .regular)).foregroundStyle(.secondary)
                 .frame(width: 78, alignment: .leading)
-            Image(systemName: event.kind.symbol)
-                .font(.footnote).foregroundStyle(.white).frame(width: 26, height: 26)
-                .background(event.kind.tint, in: Circle())
+            if let badge = event.diaperBadge {
+                Text(badge.text).font(.system(size: badge.text.count > 1 ? 11 : 15)).frame(width: 26, height: 26)
+                    .background(badge.tint.opacity(0.25), in: Circle())
+            } else {
+                event.kind.icon.resizable().scaledToFit().padding(6)
+                    .font(.footnote).foregroundStyle(.white).frame(width: 26, height: 26)
+                    .background(event.kind.tint, in: Circle())
+            }
             VStack(alignment: .leading, spacing: 1) {
                 Text(event.title).font(.subheadline.weight(.medium))
                 if event.stoolNeedsDoctor(day: PostpartumStage(birth: birth, now: event.time).day) {

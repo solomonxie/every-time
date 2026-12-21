@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><script src=c.js></script><style>
+.g3{display:flex;gap:8px;margin:8px 0}.g3>div{flex:1;border-radius:20px;padding:12px 4px;text-align:center;color:#fff;font-weight:700;font-size:14px}.g3 small{display:block;font-weight:500;opacity:.9;font-size:11px;margin-top:2px}
+.ic{display:block;margin:0 auto 4px;width:34px;height:34px}
+.hr{display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:13px;background:var(--card);margin-top:6px;font-size:13px}
+.bd{width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none;font-size:17px}
+.bd svg{width:20px;height:20px}
+.pee{background:#fef3c7}.poo{background:#e7d5c3}.both{background:linear-gradient(135deg,#fef3c7 50%,#e7d5c3 50%)}
+.ed{padding:10px;border-radius:16px;background:#fff7ed;margin-top:10px;font-size:12px;color:#7c2d12}
+</style></head><body><div class=ph id=pa></div><div class=ph id=pb></div><div class=ph id=pc></div><script>
+const mk3=(t,s)=>'<div style="margin:0 0 6px"><b style="font-size:14px">'+t+'</b><div class=mut style="font-size:11.5px">'+s+'</div></div>';
+const dDI='<svg class=ic viewBox="0 0 64 64" fill="none"><path d="M5 16h54v13c0 13-9 23-20 27-2.3.8-4.2 1.2-7 1.2s-4.7-.4-7-1.2C14 52 5 42 5 29z" fill="#fff"/><rect x="2" y="13" width="12" height="9" rx="3" fill="#fff"/><rect x="50" y="13" width="12" height="9" rx="3" fill="#fff"/><path d="M5 22h54" stroke="#f59e0b" stroke-width="3"/><path d="M24 40c2 3 6 3 8 3s6 0 8-3" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/></svg>';
+const dDIs=(c)=>'<svg viewBox="0 0 64 64"><path d="M5 16h54v13c0 13-9 23-20 27-2.3.8-4.2 1.2-7 1.2s-4.7-.4-7-1.2C14 52 5 42 5 29z" fill="'+c+'"/><rect x="2" y="13" width="12" height="9" rx="3" fill="'+c+'"/><rect x="50" y="13" width="12" height="9" rx="3" fill="'+c+'"/></svg>';
+const dTl=(ic,lab)=>'<div class=g3><div style="background:#3b82f6"><span style="font-size:30px;display:block;margin-bottom:2px">🍼</span>Feed<small>52 m ago</small></div><div style="background:#f59e0b">'+ic+lab+'<small>1 h 42 m ago</small></div><div style="background:#a855f7"><span style="font-size:30px;display:block;margin-bottom:2px">🌙</span>Sleep<small>awake 1 h 20 m</small></div></div>';
+const dRow=(b,cls,t,d)=>'<div class=hr><span class="bd '+cls+'">'+b+'</span><span><b>'+t+'</b> · '+d+'</span></div>';
+const dFd='<div class=hr><span class="bd" style="background:#dbeafe">🍼</span><span><b>Feed</b> · 8:48 PM · 15 m</span></div>';
+const dSl='<div class=hr><span class="bd" style="background:#ede9fe">🌙</span><span><b>Sleep</b> · 6:10 – 7:40 PM</span></div>';
+const dLb='<div class=dLb style="margin:12px 0 2px">HISTORY</div>';
+pa.innerHTML=mk3('A · A drawn diaper','The button is a real diaper shape. In the list, the same diaper is tinted by what happened: yellow for pee, brown for poop, split for both. One shape, easy to tell apart.')+dTl(dDI,'Diaper')+dLb+dFd
++dRow(dDIs('#d97706'),'pee','Diaper','Pee · 7:58 PM')+dRow(dDIs('#92400e'),'poo','Diaper','Poop · 6:40 PM')+dRow(dDIs('#92400e'),'both','Diaper','Both · 5:15 PM')+dSl;
+pb.innerHTML=mk3('B · Say what happened: pee and poop','Button says "Diaper" with a pin (🧷) and nothing else. The list uses a clear picture of the content: 💧 for pee, 💩 for poop, both side by side.')+dTl('<span style="font-size:30px;display:block;margin-bottom:2px">🧷</span>','Diaper')+dLb+dFd
++dRow('💧','pee','Diaper','Pee · 7:58 PM')+dRow('💩','poo','Diaper','Poop · 6:40 PM')+dRow('<span style="font-size:12px">💧💩</span>','both','Diaper','Both · 5:15 PM')+dSl;
+pc.innerHTML=mk3('C · Words in the list, diaper on the button','Button uses the drawn diaper. The list drops the icon for a short word badge: PEE, POOP, BOTH. No picture to decode.')+dTl(dDI,'Diaper')+dLb+dFd
++dRow('<b style="font-size:10px;color:#92400e">PEE</b>','pee','Diaper','Pee · 7:58 PM')+dRow('<b style="font-size:10px;color:#92400e">POOP</b>','poo','Diaper','Poop · 6:40 PM')+dRow('<b style="font-size:10px;color:#92400e">BOTH</b>','both','Diaper','Both · 5:15 PM')+dSl;
+</script></body></html>

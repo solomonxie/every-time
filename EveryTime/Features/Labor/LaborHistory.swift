@@ -44,7 +44,7 @@ struct LaborHistory: View {
                 Spacer()
                 Menu {
                     ForEach([LaborEvent.Kind.waters, .bleeding, .show, .rested], id: \.self) { kind in
-                        Button(kind.title, systemImage: kind.symbol) { addKind(kind) }
+                        Button { addKind(kind) } label: { Label { Text(kind.title) } icon: { kind.icon } }
                     }
                     Button("Note", systemImage: LaborEvent.Kind.note.symbol, action: addNote)
                 } label: { Label("Add", systemImage: "plus.circle").font(.subheadline) }
