@@ -214,8 +214,8 @@ struct CarePage: View {
         HStack(spacing: 12) {
             Text(LaborAnalysis.time(event.time)).font(.clock(15, weight: .regular)).foregroundStyle(.secondary)
                 .frame(width: 78, alignment: .leading)
-            if let tint = event.diaperTint {
-                Image("Diaper").resizable().scaledToFit().foregroundStyle(tint).frame(width: 30, height: 30)
+            if let emoji = event.diaperEmoji {
+                Text(emoji).font(.system(size: emoji.count > 1 ? 17 : 26)).frame(width: 34, height: 30)
             } else {
                 event.kind.icon.resizable().scaledToFit().padding(6)
                     .font(.footnote).foregroundStyle(.white).frame(width: 26, height: 26)

@@ -104,19 +104,13 @@ extension LaborEvent.Kind {
 }
 
 extension LaborEvent {
-    /// Diaper rows show a diaper, tinted by what was in it.
-    var diaperTint: Color? {
-        switch kind {
-        case .wet: .yellow
-        case .dirty: .brown
-        case .diaper:
-            switch diaper {
-            case .wet?: .yellow
-            case .dirty?: .brown
-            case .both?: .orange
-            default: .gray
-            }
-        default: nil
+    /// Diaper rows show what was in the diaper; nil while details are unset.
+    var diaperEmoji: String? {
+        guard kind == .diaper || kind == .wet || kind == .dirty else { return nil }
+        switch (wets, dirties) {
+        case (true, true): return "💧💩"
+        case (false, true): return "💩"
+        default: return diaper == nil && kind == .diaper ? nil : "💧"
         }
     }
 }

@@ -72,20 +72,20 @@ struct AllEventsPage: View {
 
     private func row(_ item: Item) -> some View {
         let symbol: String, tint: Color, title: String, detail: String?
-        var diaperTint: Color?
+        var emoji: String?
         switch item {
         case .contraction(let c):
             symbol = "timer"; tint = .indigo
             title = c.length.map { "Contraction · " + LaborAnalysis.clock($0) } ?? "Contraction"
             detail = nil
         case .event(let e):
-            symbol = e.kind.symbol; tint = e.kind.isCare ? e.kind.tint : .indigo; diaperTint = e.diaperTint
+            symbol = e.kind.symbol; tint = e.kind.isCare ? e.kind.tint : .indigo; emoji = e.diaperEmoji
             title = e.title; detail = e.note
         }
         return HStack(spacing: 12) {
             Text(LaborAnalysis.time(item.time)).font(.clock(15, weight: .regular)).foregroundStyle(.secondary).frame(width: 78, alignment: .leading)
-            if let diaperTint {
-                Image("Diaper").resizable().scaledToFit().foregroundStyle(diaperTint).frame(width: 30, height: 30)
+            if let emoji {
+                Text(emoji).font(.system(size: emoji.count > 1 ? 17 : 26)).frame(width: 34, height: 30)
             } else {
                 Image(systemName: symbol).font(.footnote).foregroundStyle(.white).frame(width: 26, height: 26).background(tint, in: Circle())
             }
