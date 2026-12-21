@@ -104,17 +104,17 @@ extension LaborEvent.Kind {
 }
 
 extension LaborEvent {
-    /// The list badge: what happened in the diaper, in pictures.
-    var diaperBadge: (text: String, tint: Color)? {
+    /// Diaper rows show a diaper, tinted by what was in it.
+    var diaperTint: Color? {
         switch kind {
-        case .wet: ("💧", .yellow)
-        case .dirty: ("💩", .brown)
+        case .wet: .yellow
+        case .dirty: .brown
         case .diaper:
             switch diaper {
-            case .wet?: ("💧", .yellow)
-            case .dirty?: ("💩", .brown)
-            case .both?: ("💧💩", .orange)
-            default: nil
+            case .wet?: .yellow
+            case .dirty?: .brown
+            case .both?: .orange
+            default: .gray
             }
         default: nil
         }

@@ -14,7 +14,8 @@ struct DaySummaryTests {
                       LaborEvent(kind: .fed, time: at(7, day: 19))]
         let s = DaySummary(day: at(0), events: events, now: at(23), calendar: calendar)
         #expect(s.feeds == 2)
-        #expect(s.diapers == 1)
+        #expect(s.pees == 1)
+        #expect(s.poops == 0)
     }
 
     @Test func sleepAcrossMidnightIsSplitByDay() {
