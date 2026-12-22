@@ -1,0 +1,73 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><script src=c.js></script><style>
+.qt0{font-size:14px;font-weight:700;margin:0 0 2px}.qt1{font-size:11.5px;color:var(--mut);margin-bottom:10px;min-height:44px}
+.qbox{border-radius:18px;background:rgba(99,102,241,.14);padding:10px 11px;margin-bottom:10px}
+.qhd{display:flex;align-items:center;gap:5px;font-size:13px}.qhd b{flex:1}.qch{display:inline-flex;gap:3px;align-items:center;padding:4px 7px;border-radius:99px;background:#000;font-size:12px;font-weight:600}
+.qcv{color:var(--mut);font-size:12px;margin-left:2px}
+.qex{margin-top:10px;border-top:1px solid rgba(255,255,255,.08);padding-top:10px;font-size:12.5px}
+.qg{display:grid;grid-template-columns:1fr 1fr;gap:7px}.qtl{background:rgba(0,0,0,.45);border-radius:12px;padding:8px 9px;position:relative}
+.qtl .qk{font-size:11px;color:var(--mut)}.qtl .qv{font-size:17px;font-weight:700;margin:1px 0}.qtl .qs{font-size:11px;color:var(--mut)}
+.qsel{outline:2px solid #8b5cf6}
+.qwarn{color:#fbbf24}
+.qyd{display:inline-block;width:9px;height:9px;background:#ca8a04;border-radius:0 50% 50% 50%;transform:rotate(45deg)}
+.qcap{font-size:11px;color:var(--mut);margin:10px 0 2px;display:flex;justify-content:space-between}
+.qseg{display:inline-flex;background:rgba(0,0,0,.5);border-radius:8px;padding:2px;font-size:11px}.qseg span{padding:2px 8px;border-radius:6px}.qseg .on{background:#334155;color:#fff}
+.qlg{display:flex;gap:10px;font-size:11px;color:var(--mut);margin-top:4px}.qlg i{display:inline-block;width:12px;height:2px;vertical-align:3px;margin-right:4px;border-radius:1px}
+.qnote{font-size:11.5px;color:var(--mut);margin-top:8px}
+svg text{font:10px -apple-system,system-ui,sans-serif;fill:#9ca3af}
+</style></head><body><div class="ph dark" id=a></div><div class="ph dark" id=b></div><div class="ph dark" id=c></div><div class="ph dark" id=d></div><script>
+const C={feed:'#3b82f6',pee:'#ca8a04',poop:'#c2410c',rest:'#8b5cf6'};
+const days=['16','17','18','19','20','21','Today'];
+const D={feed:[8,10,12,14,16,19,22],pee:[2,3,4,5,6,7,5],poop:[4,3,3,4,6,6,9],rest:[9.5,8,7.5,7,6.5,8.1,6.3],ml:[0,30,60,90,120,140,150]};
+const H='<div class=qhd><b>Today so far</b><span class=qch>🍼 22</span><span class=qch><span class=qyd></span> 5</span><span class=qch>💩 9</span><span class=qch><span style="color:#8b5cf6">☾</span> 6 h 20 m</span><span class=qcv>⌃</span></div>';
+const tl=(k,v,s,c='',x='')=>'<div class="qtl '+x+'"><div class=qk>'+k+'</div><div class="qv '+c+'">'+v+'</div><div class=qs>'+s+'</div></div>';
+const qTiles=(sel='',spark=false)=>{
+  const sp=k=>spark?'<div style="position:absolute;right:8px;top:10px">'+qLine({[k]:D[k]},{w:54,h:22,axis:false,dots:false})+'</div>':'';
+  return '<div class=qg>'
+  +tl('Feeds','22'+'','🤱 17 · 🍼 5','',sel=='feed'?'qsel':'').replace('</div></div>',sp('feed')+'</div></div>')
+  +tl('Pee','5','6+ expected by day 7','qwarn',sel=='pee'?'qsel':'').replace(/<\/div><\/div>$/,sp('pee')+'</div></div>')
+  +tl('Poop','9','yellow · soft','',sel=='poop'?'qsel':'').replace(/<\/div><\/div>$/,sp('poop')+'</div></div>')
+  +tl('Rest','6 h 20 m','longest 2 h 40','',sel=='rest'?'qsel':'').replace(/<\/div><\/div>$/,sp('rest')+'</div></div>')
+  +'</div>';};
+function qLine(series,o={}){
+  const w=o.w||328,h=o.h||110,ax=o.axis!==false,pl=ax?22:2,pr=o.pr||16,pt=6,pb=ax?16:2;
+  const all=Object.values(series).flat(),max=o.max||Math.ceil(Math.max(...all)/5)*5,n=7;
+  const X=i=>pl+i*(w-pl-pr)/(n-1),Y=v=>pt+(h-pt-pb)*(1-v/max);
+  let s='<svg width='+w+' height='+h+'>';
+  if(ax){[0,Math.round(max/2),max].forEach(v=>{s+='<line x1='+pl+' x2='+(w-pr)+' y1='+Y(v)+' y2='+Y(v)+' stroke="rgba(255,255,255,.08)"/><text x='+(pl-4)+' y='+(Y(v)+3)+' text-anchor=end>'+(o.fmt?o.fmt(v):v)+'</text>';});
+    days.forEach((d,i)=>{s+='<text x='+X(i)+' y='+(h-3)+' text-anchor=middle'+(i==6?' style="fill:#e5e7eb"':'')+'>'+d+'</text>';});}
+  for(const k in series){const v=series[k],c=C[k]||C.feed;
+    s+='<polyline fill=none stroke='+c+' stroke-width=2 stroke-linejoin=round points="'+v.slice(0,6).map((y,i)=>X(i)+','+Y(y)).join(' ')+'"/>';
+    s+='<line x1='+X(5)+' y1='+Y(v[5])+' x2='+X(6)+' y2='+Y(v[6])+' stroke='+c+' stroke-width=2 stroke-dasharray="3 3"/>';
+    if(o.dots!==false){v.forEach((y,i)=>{s+='<circle cx='+X(i)+' cy='+Y(y)+' r=3.5 fill='+(i==6?'#14141c':c)+' stroke='+(i==6?c:'#14141c')+' stroke-width=2  />';});}
+    if(o.label)s+='<text x='+(X(6)+7)+' y='+(Y(v[6])+(o.label[k]||0)+3)+' style="fill:#e5e7eb">'+o.names[k]+'</text>';}
+  return s+'</svg>';}
+function qBars(v,o={}){
+  const w=328,h=o.h||60,pl=22,pr=4,pt=4,pb=16,max=o.max||12,n=7,bw=18;
+  const X=i=>pl+bw/2+4+i*(w-pl-pr-bw-8)/(n-1),Y=x=>pt+(h-pt-pb)*(1-x/max);
+  let s='<svg width='+w+' height='+h+'>';
+  [0,max].forEach(x=>{s+='<line x1='+pl+' x2='+(w-pr)+' y1='+Y(x)+' y2='+Y(x)+' stroke="rgba(255,255,255,.08)"/><text x='+(pl-4)+' y='+(Y(x)+3)+' text-anchor=end>'+x+'h</text>';});
+  v.forEach((x,i)=>{s+='<rect x='+(X(i)-bw/2)+' y='+Y(x)+' width='+bw+' height='+(Y(0)-Y(x))+' rx=4 fill='+C.rest+' opacity='+(i==6?.45:1)+'  /><text x='+X(i)+' y='+(h-3)+' text-anchor=middle'+(i==6?' style="fill:#e5e7eb"':'')+'>'+days[i]+'</text>';});
+  return s+'</svg>';}
+function P(id,t,s,body){document.getElementById(id).innerHTML='<div class=qt0>'+t+'</div><div class=qt1>'+s+'</div><div class=qbox>'+H+'<div class=qex>'+body+'</div></div>';}
+const lg=ks=>'<div class=qlg>'+ks.map(([k,n])=>'<span><i style="background:'+C[k]+'"></i>'+n+'</span>').join('')+'</div>';
+
+P('a','A · Tiles + one count chart + rest bars','Feeds, pee and poop share one chart (all are counts). Rest is hours, so it gets its own bars below rather than a second axis.',
+qTiles()+'<div class=qcap><span>Last 7 days · per day</span><span class=qseg><span class=on>7 d</span><span>14 d</span></span></div>'
++qLine({feed:D.feed,pee:D.pee,poop:D.poop},{max:25,pr:34,label:{pee:2,poop:-3},names:{feed:'Feeds',pee:'Pee',poop:'Poop'}})
++'<div class=qcap><span>Rest</span><span>today so far is lighter</span></div>'+qBars(D.rest)
++'<div class=qnote>Hollow dot and dashed line = today, still counting.</div>');
+
+P('b','B · Tiles + stacked mini charts','One small chart per thing, same days underneath. Each keeps its own scale, so pee\'s 2→7 isn\'t flattened by feeds\' 22.',
+qTiles()+'<div class=qcap><span>Feeds</span><span class=qseg><span class=on>Count</span><span>Bottle ml</span></span></div>'+qLine({feed:D.feed},{h:62,max:25})
++'<div class=qcap><span>Pee</span><span>goal 6+</span></div>'+qLine({pee:D.pee},{h:52,max:8})
++'<div class=qcap><span>Poop</span></div>'+qLine({poop:D.poop},{h:52,max:10})
++'<div class=qcap><span>Rest</span></div>'+qLine({rest:D.rest},{h:52,max:12,fmt:v=>v+'h'}));
+
+P('c','C · Tap a tile, see its trend','Tiles pick the chart. One line at a time, big and clear. Feeds can switch between count and bottle ml.',
+qTiles('rest')+'<div class=qcap><span>Rest per day · last 7 days</span><span class=qseg><span class=on>7 d</span><span>14 d</span></span></div>'
++qLine({rest:D.rest},{h:130,max:12,fmt:v=>v+'h'})
++'<div class=qnote>Avg 7 h 35 m a day. Yesterday 8 h 05 m. Today so far 6 h 20 m.</div>');
+
+P('d','D · Sparkline in each tile','Smallest change: each tile carries its own 7-day line. Direction at a glance, no extra space. Tap a tile for C\'s full chart.',
+qTiles('',true)+'<div class=qnote style="margin-top:10px">Lines show the last 7 days. The tile number is today.</div>');
+</script></body></html>

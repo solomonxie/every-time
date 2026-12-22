@@ -1,0 +1,67 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><script src=c.js></script><style>
+.qt0{font-size:14px;font-weight:700;margin:0 0 2px}.qt1{font-size:11.5px;color:var(--mut);margin-bottom:10px;min-height:44px}
+.qbox{border-radius:18px;background:rgba(99,102,241,.14);padding:10px 11px;margin-bottom:10px}
+.qhd{display:flex;align-items:center;gap:5px;font-size:13px}.qhd b{flex:1}.qch{display:inline-flex;gap:3px;align-items:center;padding:4px 7px;border-radius:99px;background:#000;font-size:12px;font-weight:600}
+.qcv{color:var(--mut);font-size:12px;margin-left:2px}
+.qex{margin-top:10px;border-top:1px solid rgba(255,255,255,.08);padding-top:10px;font-size:12.5px}
+.qg{display:grid;grid-template-columns:1fr 1fr;gap:7px}.qtl{background:rgba(0,0,0,.45);border-radius:12px;padding:8px 9px}
+.qtl .qk{font-size:11px;color:var(--mut)}.qtl .qv{font-size:17px;font-weight:700;margin:1px 0}.qtl .qs{font-size:11px;color:var(--mut)}
+.qok{color:#34d399}.qwarn{color:#fbbf24}
+.qrw{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}.qrw:last-child{border:0}.qrw span:first-child{color:var(--mut)}
+.qbar{height:8px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;display:flex}.qbar i{display:block;height:100%}
+.qr{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:13.5px;opacity:.45}.qr .qtm{width:62px;color:var(--mut);font-size:12.5px}.qr .qe{width:24px;text-align:center;font-size:18px}
+.qlane{position:relative;height:22px;background:rgba(0,0,0,.4);border-radius:6px;margin:3px 0 2px}.qlane i{position:absolute;top:3px;bottom:3px;border-radius:3px}
+.qlb{font-size:10.5px;color:var(--mut);display:flex;justify-content:space-between}
+.qhr{display:flex;align-items:flex-end;gap:2px;height:60px}.qhr i{flex:1;background:#3b82f6;border-radius:2px 2px 0 0}
+.qyd{display:inline-block;width:9px;height:9px;background:#facc15;border-radius:0 50% 50% 50%;transform:rotate(45deg)}
+.qdot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:-1px}
+.qav{display:inline-flex;width:18px;height:18px;border-radius:50%;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff}
+</style></head><body><div class="ph dark" id=a></div><div class="ph dark" id=b></div><div class="ph dark" id=c></div><div class="ph dark" id=d></div><div class="ph dark" id=e></div><div class="ph dark" id=f></div><div class="ph dark" id=g></div><script>
+const H='<div class=qhd><b>Today so far</b><span class=qch>🍼 22</span><span class=qch><span class=qyd></span> 5</span><span class=qch>💩 9</span><span class=qch><span style="color:#818cf8">☾</span> 6 h 20 m</span><span class=qcv>⌃</span></div>';
+const sRows='<div class=qr><span class=qtm>10:15 PM</span><span class=qe>🤱</span>Breastfeeding · 15 min · Right</div><div class=qr><span class=qtm>7:35 PM</span><span class=qe style="color:#818cf8">☾</span>Rest · 2 h 40 m</div><div class=qr><span class=qtm>7:20 PM</span><span class=qe>🤱</span>Breastfeeding · 15 min · Left</div>';
+function P(id,t,s,body){document.getElementById(id).innerHTML='<div class=qt0>'+t+'</div><div class=qt1>'+s+'</div><div class=qbox>'+H+'<div class=qex>'+body+'</div></div>'+sRows;}
+const tl=(k,v,s,c='')=>'<div class=qtl><div class=qk>'+k+'</div><div class="qv '+c+'">'+v+'</div><div class=qs>'+s+'</div></div>';
+const rw=(a,b)=>'<div class=qrw><span>'+a+'</span><span>'+b+'</span></div>';
+
+P('a','A · Number tiles','Each chip opens into the numbers behind it. Quick to scan, nothing to learn.',
+'<div class=qg>'+tl('Feeds','22','🤱 17 · 🍼 5')+tl('At the breast','4 h 15 m','L 2 h 10 · R 2 h 05')+tl('Bottle','150 ml','avg 30 ml')+tl('Between feeds','58 m','longest 2 h 40 m')
++tl('Pee','5','6+ expected by day 7','qwarn')+tl('Poop','9','💩 yellow · soft')+tl('Rest','6 h 20 m','4 stretches · longest 2 h 40')+tl('Last feed','1 h 19 m ago','Right side')+'</div>');
+
+const sLane=(items)=>'<div class=qlane>'+items.map(([s,e,c])=>'<i style="left:'+(s/24*100)+'%;width:'+Math.max(.8,(e-s)/24*100)+'%;background:'+c+'"></i>').join('')+'</div>';
+P('b','B · Day ribbon','The day as one line, midnight to now: feeds, diapers, rest. Shows the rhythm and cluster feeding at a glance.',
+'<div class=qlb><span>Feeds</span></div>'+sLane([[.5,.75,'#3b82f6'],[2.2,2.5,'#3b82f6'],[3.5,3.75,'#3b82f6'],[6,6.25,'#3b82f6'],[9,9.2,'#3b82f6'],[12,12.25,'#3b82f6'],[16.3,16.6,'#3b82f6'],[16.8,17.1,'#3b82f6'],[17.5,17.75,'#3b82f6'],[18.6,18.9,'#3b82f6'],[19.3,19.6,'#3b82f6'],[22.2,22.5,'#3b82f6']])
++'<div class=qlb><span>Diapers</span></div>'+sLane([[1,1.1,'#facc15'],[6.5,6.6,'#a16207'],[11,11.1,'#facc15'],[14.2,14.3,'#a16207'],[18.8,18.9,'#f59e0b']])
++'<div class=qlb><span>Rest</span></div>'+sLane([[3.75,6,'#6366f1'],[12.25,14.2,'#6366f1'],[14.3,16.3,'#6366f1'],[19.6,22.2,'#6366f1']])
++'<div class=qlb><span>12 AM</span><span>6</span><span>12 PM</span><span>6</span><span>now</span></div>'
++'<div style="margin-top:8px;font-size:12px;color:var(--mut)">Cluster feeding 4–8 PM: 5 feeds in 4 h.</div>');
+
+P('c','C · Against the guide','Today next to yesterday and what\'s typical for her age. Green when on track, amber when worth watching.',
+'<div class=qrw style="font-size:11px"><span></span><span style="color:var(--mut)">today · yesterday · typical</span></div>'
++rw('Feeds','<b class=qok>22</b> · 19 · 8–12+')+rw('Pee','<b class=qwarn>5</b> · 7 · 6+')+rw('Poop','<b class=qok>9</b> · 6 · 3+')+rw('Rest','<b>6 h 20</b> · 8 h 05 · 14–17 h sleep')+rw('Longest rest','<b>2 h 40</b> · 3 h 10 · —')
++'<div style="margin-top:8px;font-size:12px" class=qwarn>Pee is behind for the hour. Worth watching tonight; call if under 6 by tomorrow morning.</div>');
+
+P('d','D · Feeding detail','For breastfeeding: side balance, which side is next, time at the breast and bottles topped up.',
+'<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>Left 2 h 10 m · 9</span><span>Right 2 h 05 m · 8</span></div>'
++'<div class=qbar><i style="width:51%;background:#60a5fa"></i><i style="width:49%;background:#a78bfa"></i></div>'
++'<div style="margin:10px 0 6px;padding:8px 10px;border-radius:10px;background:rgba(59,130,246,.18);font-weight:600">Next: Left side · last was Right at 10:15 PM</div>'
++rw('Breastfeeds','17 · avg 15 m')+rw('Bottles','5 · 150 ml breast milk')+rw('Average gap','58 m')+rw('Longest gap','2 h 40 m (7:35 PM)'));
+
+const sBars=[2,1,2,1,0,1,1,0,1,1,0,1,1,0,1,0,2,1,2,2,1,0,1,0];
+P('e','E · By the hour','Bars for feeds per hour, diaper dots under them. Easy to see the busy hours and quiet ones.',
+'<div class=qhr>'+sBars.map(v=>'<i style="height:'+(v*28+2)+'px;opacity:'+(v?1:.25)+'"></i>').join('')+'</div>'
++'<div style="display:flex;gap:2px;margin-top:4px">'+sBars.map((v,i)=>'<span style="flex:1;text-align:center;font-size:8px">'+([1,6,11,14,18].includes(i)?(i==6||i==14?'💩':'<span class=qyd style="width:6px;height:6px"></span>'):'')+'</span>').join('')+'</div>'
++'<div class=qlb><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span></div>'
++'<div style="margin-top:8px;font-size:12px;color:var(--mut)">Busiest: 4–8 PM (7 feeds). Quietest: 12–4 PM.</div>');
+
+P('f','F · Plain words','A short read-out you can glance at or send to the doctor or family. Share copies the text.',
+'<div style="line-height:1.55;font-size:13px">22 feeds, mostly breast (4 h 15 m, sides even) plus 5 bottles (150 ml). '
++'5 pees, one short of the usual 6 by now. 9 yellow poops. Rested 6 h 20 m in 4 stretches, longest 2 h 40 m from 7:35 PM. '
++'Last fed 1 h 19 m ago on the right.</div>'
++'<div style="display:flex;gap:8px;margin-top:10px"><span class=qch style="background:#1e293b;padding:6px 12px">Share</span><span class=qch style="background:#1e293b;padding:6px 12px">Copy</span></div>');
+
+P('g','G · Who did what','For two caregivers: each person\'s feeds, diapers and night shift. Fair split at a glance.',
+'<div class=qrw><span><span class=qav style="background:#ef4444">C</span> Chen</span><span>🍼 15 · <span class=qyd></span> 3 · 💩 6</span></div>'
++'<div class=qrw><span><span class=qav style="background:#3b82f6">S</span> Solomon</span><span>🍼 7 · <span class=qyd></span> 2 · 💩 3</span></div>'
++'<div style="margin:8px 0 4px;font-size:11px;color:var(--mut)">Night (10 PM – 6 AM)</div><div class=qbar><i style="width:62%;background:#ef4444"></i><i style="width:38%;background:#3b82f6"></i></div>'
++'<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:3px"><span>C 5 entries</span><span>S 3 entries</span></div>');
+</script></body></html>

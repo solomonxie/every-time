@@ -122,8 +122,8 @@ struct CarePage: View {
         }
         ForEach(dayGroups(shown), id: \.day) { group in
             if tab == .baby, filter == nil {
-                DaySummaryBox(day: group.day, summary: DaySummary(day: group.day, events: events, now: now),
-                              isToday: calendar.isDate(group.day, inSameDayAs: now))
+                DaySummaryBox(day: group.day, events: events, now: now,
+                              isToday: calendar.isDate(group.day, inSameDayAs: now), calendar: calendar)
                     .laborRow()
             }
             ForEach(Array(group.events.enumerated()), id: \.element.id) { index, event in

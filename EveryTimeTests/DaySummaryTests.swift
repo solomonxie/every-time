@@ -39,4 +39,30 @@ struct DaySummaryTests {
         let s = DaySummary(day: at(0), events: events, now: at(23), calendar: calendar)
         #expect(s.totalRest == 3 * 3600)
     }
+
+    @Test func splitsFeedsAndKeepsTheLongestRest() {
+        var breast = LaborEvent(kind: .fed, time: at(7)); breast.feed = .breast
+        var bottle = LaborEvent(kind: .fed, time: at(10)); bottle.feed = .formula; bottle.level = 60
+        var pumped = LaborEvent(kind: .fed, time: at(11)); pumped.feed = .pumped; pumped.level = 30
+        let s = DaySummary(day: at(0), events: [breast, bottle, pumped], now: at(23), calendar: calendar)
+        #expect(s.breastFeeds == 1)
+        #expect(s.bottleFeeds == 2)
+        #expect(s.bottleMl == 90)
+        #expect(s.longestRest == 3 * 3600)
+    }
+
+    @Test func trendStartsAtTheFirstLoggedDay() {
+        let events = [LaborEvent(kind: .fed, time: at(7, day: 18)), LaborEvent(kind: .fed, time: at(7, day: 20)),
+                      LaborEvent(kind: .fed, time: at(9, day: 20))]
+        let trend = DaySummary.trend(ending: at(0), events: events, now: at(23), calendar: calendar)
+        #expect(trend.map(\.summary.feeds) == [1, 0, 2])
+        #expect(DaySummary.trend(ending: at(0), events: [], now: at(23), calendar: calendar).isEmpty)
+    }
+
+    @Test func trendKeepsTheLastSevenDays() {
+        let events = (1...20).map { LaborEvent(kind: .fed, time: at(7, day: $0)) }
+        let trend = DaySummary.trend(ending: at(0), events: events, now: at(23), calendar: calendar)
+        #expect(trend.count == 7)
+        #expect(trend.last?.day == calendar.startOfDay(for: at(0)))
+    }
 }
