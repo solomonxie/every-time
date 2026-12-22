@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The labors, the due date, and clearing the data.
 struct LaborSettingsSheet: View {
@@ -6,8 +7,13 @@ struct LaborSettingsSheet: View {
     /// Joined with others: clearing reaches their phones too.
     var shared = false
     let clearAll: () -> Void
+    let profile: LaborProfile
+    let importLog: (LaborLogCSV.Parsed) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var confirmsClear = false
+    @State private var picksFile = false
+    @State private var pending: LaborLogCSV.Parsed?
+    @State private var importProblem: String?
 
     var body: some View {
         NavigationStack {
@@ -27,6 +33,19 @@ struct LaborSettingsSheet: View {
                     Text("The due date shows the weeks on the main screen.")
                 }
                 Section {
+                    ShareLink(item: LaborLogFile(profile: profile, format: .csv), preview: SharePreview("\(profile.name).csv")) {
+                        Label("Export as CSV", systemImage: "tablecells")
+                    }
+                    ShareLink(item: LaborLogFile(profile: profile, format: .pdf), preview: SharePreview("\(profile.name).pdf")) {
+                        Label("Export as PDF", systemImage: "doc.richtext")
+                    }
+                    Button("Import from CSV…", systemImage: "square.and.arrow.down") { picksFile = true }
+                } header: {
+                    Text("Export and import")
+                } footer: {
+                    Text("CSV opens in Numbers or Excel and imports back. Columns: Date, Time, Section, Kind, Details, Note. Rows already in this log are skipped.")
+                }
+                Section {
                     Button("Clear all activities in this log", role: .destructive) { confirmsClear = true }
                         .disabled(shared)
                 } footer: {
@@ -36,9 +55,60 @@ struct LaborSettingsSheet: View {
             .navigationTitle("Labor settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .fileImporter(isPresented: $picksFile, allowedContentTypes: [.commaSeparatedText, .plainText, .text]) { result in
+                read(result)
+            }
+            .alert(pendingTitle, isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } })) {
+                Button("Cancel", role: .cancel) { pending = nil }
+                if let pending, !(pending.events.isEmpty && pending.contractions.isEmpty) {
+                    Button("Add") { importLog(pending); self.pending = nil; dismiss() }
+                }
+            } message: {
+                Text(pendingMessage)
+            }
+            .alert("Can't import", isPresented: Binding(get: { importProblem != nil }, set: { if !$0 { importProblem = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(importProblem ?? "")
+            }
             .confirmationDialog("Clear every activity in this log?", isPresented: $confirmsClear, titleVisibility: .visible) {
                 Button("Clear all activities", role: .destructive) { clearAll() }
             }
+        }
+    }
+
+    private var pendingCount: Int { (pending?.events.count ?? 0) + (pending?.contractions.count ?? 0) }
+
+    private var pendingTitle: String {
+        pendingCount == 0 ? "Nothing new to add" : "Add \(pendingCount) \(pendingCount == 1 ? "activity" : "activities")?"
+    }
+
+    private var pendingMessage: String {
+        guard let pending else { return "" }
+        var lines = ["Into \"\(profile.name)\"."]
+        if pending.skippedRepeats > 0 { lines.append("\(pending.skippedRepeats) already in this log.") }
+        if !pending.skipped.isEmpty {
+            lines.append("Unreadable \(pending.skipped.count == 1 ? "line" : "lines"): " + pending.skipped.prefix(8).map(String.init).joined(separator: ", "))
+        }
+        return lines.joined(separator: " ")
+    }
+
+    private func read(_ result: Result<URL, Error>) {
+        do {
+            let url = try result.get()
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let text = try String(contentsOf: url, encoding: .utf8)
+            let parsed = LaborLogCSV.parse(text)
+            guard !(parsed.events.isEmpty && parsed.contractions.isEmpty) else {
+                importProblem = "No rows could be read. The first line should name the columns, with Date as yyyy-MM-dd and Time as 09:05 or 9:05 AM."
+                return
+            }
+            var fresh = LaborLogCSV.new(parsed, in: profile)
+            fresh.skippedRepeats = parsed.events.count + parsed.contractions.count - fresh.events.count - fresh.contractions.count
+            pending = fresh
+        } catch {
+            importProblem = error.localizedDescription
         }
     }
 

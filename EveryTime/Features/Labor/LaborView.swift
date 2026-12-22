@@ -103,7 +103,7 @@ struct LaborView: View {
         .sheet(isPresented: $showsGuide) {
             ScrollView { LaborGuide().padding() }.presentationDetents([.medium, .large])
         }
-        .sheet(isPresented: $showsSettings) { LaborSettingsSheet(settings: settingsBinding, shared: marks != nil, clearAll: clearAll) }
+        .sheet(isPresented: $showsSettings) { LaborSettingsSheet(settings: settingsBinding, shared: marks != nil, clearAll: clearAll, profile: profile, importLog: importLog) }
         .sheet(isPresented: $reviewsRepeats) {
             if let marks {
                 RepeatsReview(pairs: marks.repeats(in: reviewIDs), marks: marks, entry: repeatEntry, keep: { pair in
@@ -522,6 +522,18 @@ struct LaborView: View {
 
     private func replace(_ contraction: Contraction) {
         contractions = contractions.map { $0.id == contraction.id ? contraction : $0 }
+    }
+
+    private func importLog(_ rows: LaborLogCSV.Parsed) {
+        let owner = profile.id
+        update { $0.events += rows.events; $0.contractions += rows.contractions }
+        let ids = rows.events.map(\.id) + rows.contractions.map(\.id)
+        let count = ids.count
+        withAnimation(.snappy) {
+            toast = Toast(text: count == 1 ? "1 activity added" : "\(count) activities added") {
+                delete(ids, from: owner, quietly: true)
+            }
+        }
     }
 
     /// Deletes from `owner` (default: the shown labor); the returned undo puts back only these items, into that labor.
