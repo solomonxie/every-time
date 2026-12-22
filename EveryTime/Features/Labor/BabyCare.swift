@@ -143,7 +143,7 @@ struct CarePage: View {
     @ViewBuilder
     private func restRow(after earlier: LaborEvent, before later: LaborEvent) -> some View {
         let gap = DaySummary.rest(after: earlier, before: later)
-        if DaySummary.counts(earlier), DaySummary.counts(later), gap >= 30 * 60 {
+        if DaySummary.counts(earlier), DaySummary.counts(later), gap >= DaySummary.minRest {
             HStack(spacing: 12) {
                 Text(LaborAnalysis.time(earlier.finish)).font(.clock(15, weight: .regular)).foregroundStyle(.secondary)
                     .frame(width: 78, alignment: .leading)

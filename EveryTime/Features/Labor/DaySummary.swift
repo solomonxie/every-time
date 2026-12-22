@@ -4,7 +4,7 @@ struct DaySummary: Equatable {
     var feeds = 0
     var pees = 0
     var poops = 0
-    var longestRest: TimeInterval = 0
+    var totalRest: TimeInterval = 0
 
     init(day: Date, events: [LaborEvent], now: Date, calendar: Calendar = .current) {
         let start = calendar.startOfDay(for: day)
@@ -16,10 +16,13 @@ struct DaySummary: Equatable {
             if event.wets { pees += 1 }
             if event.dirties { poops += 1 }
         }
-        longestRest = zip(today, today.dropFirst()).map { Self.rest(after: $0, before: $1) }.max() ?? 0
+        totalRest = zip(today, today.dropFirst()).map { Self.rest(after: $0, before: $1) }.filter { $0 >= Self.minRest }.reduce(0, +)
     }
 
     static func counts(_ event: LaborEvent) -> Bool { [.fed, .diaper, .wet, .dirty].contains(event.kind) }
+
+    /// Shorter gaps are not shown or counted as rest.
+    static let minRest: TimeInterval = 30 * 60
 
     static func rest(after earlier: LaborEvent, before later: LaborEvent) -> TimeInterval {
         max(0, later.time.timeIntervalSince(earlier.finish))
@@ -42,12 +45,12 @@ struct DaySummaryBox: View {
             chip(Text("🍼"), "\(summary.feeds)")
             chip(PeeDrop(), "\(summary.pees)")
             chip(Text("💩"), "\(summary.poops)")
-            if summary.longestRest >= 60 { chip(Image(systemName: "moon.fill").foregroundStyle(.indigo), LaborAnalysis.span(summary.longestRest)) }
+            if summary.totalRest > 0 { chip(Image(systemName: "moon.fill").foregroundStyle(.indigo), LaborAnalysis.span(summary.totalRest)) }
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
         .background(Color.indigo.opacity(0.1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(title): \(summary.feeds) feeds, \(summary.pees) pees, \(summary.poops) poops, longest rest \(LaborAnalysis.span(summary.longestRest))")
+        .accessibilityLabel("\(title): \(summary.feeds) feeds, \(summary.pees) pees, \(summary.poops) poops, rest \(LaborAnalysis.span(summary.totalRest))")
     }
 
     private func chip<Icon: View>(_ icon: Icon, _ text: String) -> some View {
