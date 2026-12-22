@@ -50,13 +50,13 @@ struct LaborView: View {
                 if shown == .labor || shown == .all || birth == nil { alarmsRow(context.date).laborRow() }
                 if shown == .baby, let birth {
                     CarePage(tab: .baby, birth: birth.time, now: context.date, events: events, log: logCare,
-                             edit: openCare, add: { editingCare = (LaborEvent(kind: $0, time: .now), true) },
+                             edit: openCare, add: { editingCare = (newCare($0), true) },
                              addNote: { newNote("baby") }, delete: { delete([$0]) },
                              alarms: CareAlarm.upcoming(profile: profile, now: context.date), marks: marks,
                              alarmSummary: alarmSummary(context.date), openAlarms: { showsAlarms = true })
                 } else if shown == .mom, let birth {
                     CarePage(tab: .mom, birth: birth.time, now: context.date, events: events, log: logCare,
-                             edit: openCare, add: { editingCare = (LaborEvent(kind: $0, time: .now), true) },
+                             edit: openCare, add: { editingCare = (newCare($0), true) },
                              addNote: { newNote("mom") }, delete: { delete([$0]) },
                              alarms: CareAlarm.upcoming(profile: profile, now: context.date), marks: marks,
                              alarmSummary: alarmSummary(context.date), openAlarms: { showsAlarms = true })
@@ -196,6 +196,15 @@ struct LaborView: View {
             Text("Mark \"Baby is born\" in the stage bar on the Labor tab. Baby and Mom care is logged here from then on.")
                 .font(.subheadline).foregroundStyle(.secondary)
         }
+    }
+
+    /// A new feed starts like the last one, on the other breast.
+    private func newCare(_ kind: LaborEvent.Kind) -> LaborEvent {
+        var event = LaborEvent(kind: kind, time: .now)
+        guard kind == .fed, let last = events.filter({ $0.kind == .fed && $0.feed != nil }).max(by: { $0.time < $1.time }) else { return event }
+        event.feed = last.feed
+        if last.feed == .breast { event.text = ["Left": "Right", "Right": "Left"][last.text ?? ""] }
+        return event
     }
 
     private func logCare(_ kind: LaborEvent.Kind) {

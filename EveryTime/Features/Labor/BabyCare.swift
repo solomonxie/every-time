@@ -169,7 +169,7 @@ struct CarePage: View {
     }
 
     private func tap(_ kind: LaborEvent.Kind) {
-        if kind == .diaper { add(.diaper) }
+        if tab == .baby { add(kind) }
         else { log(kind) }
     }
 
