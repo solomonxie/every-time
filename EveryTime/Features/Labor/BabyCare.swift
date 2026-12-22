@@ -49,7 +49,6 @@ extension LaborEvent.Kind {
         switch self {
         case .fed, .wet, .dirty: .blue
         case .diaper: .orange
-        case .sleep: .purple
         case .lochia, .pain: .red
         case .meds: .orange
         case .mood: .teal
@@ -132,9 +131,8 @@ struct CarePage: View {
                     .buttonStyle(.plain)
                     .laborRow()
                     .swipeActions { Button("Delete", role: .destructive) { delete(event.id) } }
-                if tab == .baby, filter == nil, index + 1 < group.events.count,
-                   let quiet = quietGap(after: group.events[index + 1], before: event) {
-                    Text(quiet).font(.caption).foregroundStyle(.purple).padding(.leading, 40).laborRow()
+                if tab == .baby, filter == nil, index + 1 < group.events.count {
+                    restRow(after: group.events[index + 1], before: event)
                 }
             }
         }
@@ -142,10 +140,22 @@ struct CarePage: View {
 
     private var calendar: Calendar { .current }
 
-    private func quietGap(after earlier: LaborEvent, before later: LaborEvent) -> String? {
-        guard DaySummary.counts(earlier), DaySummary.counts(later) else { return nil }
-        let gap = later.time.timeIntervalSince(earlier.end ?? earlier.time)
-        return gap >= 30 * 60 ? LaborAnalysis.span(gap) + " quiet" : nil
+    @ViewBuilder
+    private func restRow(after earlier: LaborEvent, before later: LaborEvent) -> some View {
+        let gap = DaySummary.rest(after: earlier, before: later)
+        if DaySummary.counts(earlier), DaySummary.counts(later), gap >= 30 * 60 {
+            HStack(spacing: 12) {
+                Text(LaborAnalysis.time(earlier.finish)).font(.clock(15, weight: .regular)).foregroundStyle(.secondary)
+                    .frame(width: 78, alignment: .leading)
+                Image(systemName: "moon.fill").font(.footnote).foregroundStyle(.white)
+                    .frame(width: 26, height: 26).background(.indigo, in: Circle())
+                    .frame(width: BadgeView.slot)
+                Text("Rest · " + LaborAnalysis.span(gap)).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                Spacer()
+            }
+            .accessibilityElement(children: .combine)
+            .laborRow()
+        }
     }
 
     private func dayGroups(_ list: [LaborEvent]) -> [(day: Date, events: [LaborEvent])] {
@@ -165,10 +175,10 @@ struct CarePage: View {
 
     private func tile(_ kind: LaborEvent.Kind) -> some View {
         let past = events.filter { $0.kind == kind && $0.time <= now }
-        let last = past.max { ($0.end ?? $0.time) < ($1.end ?? $1.time) }
+        let last = past.max { $0.time < $1.time }
         let detail: String = {
             guard let last else { return "not yet" }
-            return LaborAnalysis.span(now.timeIntervalSince(last.end ?? last.time)) + " ago"
+            return LaborAnalysis.span(now.timeIntervalSince(last.time)) + " ago"
         }()
         return Button { tap(kind) } label: {
             VStack(spacing: 4) {
@@ -188,7 +198,7 @@ struct CarePage: View {
             SectionLabel("History")
             Spacer()
             Menu {
-                ForEach(tab == .baby ? [LaborEvent.Kind.fed, .diaper, .sleep] : [.lochia, .pain, .meds], id: \.self) { kind in
+                ForEach(tab == .baby ? [LaborEvent.Kind.fed, .diaper] : [.lochia, .pain, .meds], id: \.self) { kind in
                     Button { add(kind) } label: { Label { Text(kind.tileTitle) } icon: { kind.icon } }
                 }
                 Button("Note", systemImage: LaborEvent.Kind.note.symbol, action: addNote)
@@ -217,20 +227,18 @@ struct CarePage: View {
         HStack(spacing: 12) {
             Text(LaborAnalysis.time(event.time)).font(.clock(15, weight: .regular)).foregroundStyle(.secondary)
                 .frame(width: 78, alignment: .leading)
-            if let emoji = event.diaperEmoji {
-                Text(emoji).font(.system(size: emoji.count > 1 ? 17 : 26)).frame(width: 34, height: 30)
+            if let badge = event.badge {
+                BadgeView(badge: badge)
             } else {
                 event.kind.icon.resizable().scaledToFit().padding(6)
                     .font(.footnote).foregroundStyle(.white).frame(width: 26, height: 26)
                     .background(event.kind.tint, in: Circle())
+                    .frame(width: BadgeView.slot)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(event.title).font(.subheadline.weight(.medium))
                 if event.stoolNeedsDoctor(day: PostpartumStage(birth: birth, now: event.time).day) {
                     Text("Tell the doctor").font(.caption.weight(.semibold)).foregroundStyle(.red)
-                }
-                if event.kind == .sleep, let by = event.endedBy {
-                    Text("ended by \(by == .fed ? "feed" : "diaper")").font(.caption).foregroundStyle(.secondary)
                 }
                 if let note = event.note ?? legacyNote(event) {
                     Text(note).font(.caption).foregroundStyle(.secondary).lineLimit(2)
@@ -256,8 +264,6 @@ struct CareEditor: View {
     var birth: Date?
     @Environment(\.dismiss) private var dismiss
 
-    @State private var asleep = false
-    @State private var wake = Date.now
     @State private var fit: CGFloat = 520
 
     var body: some View {
@@ -268,9 +274,6 @@ struct CareEditor: View {
                 switch event.kind {
                 case .diaper:
                     DiaperFields(event: $event, day: birth.map { PostpartumStage(birth: $0, now: event.time).day })
-                case .sleep:
-                    Toggle("Still asleep", isOn: $asleep)
-                    if !asleep { DatePicker("Woke up", selection: $wake, in: event.time...Date.now, displayedComponents: [.date, .hourAndMinute]) }
                 case .fed:
                     Picker("Type", selection: $event.feed) {
                         Text("Not set").tag(LaborEvent.Feed?.none)
@@ -317,11 +320,6 @@ struct CareEditor: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        if event.kind == .sleep {
-                            let end = asleep ? nil : max(wake, event.time)
-                            if end != event.end { event.endedBy = nil }
-                            event.end = end
-                        }
                         save(event)
                         dismiss()
                     }
@@ -329,8 +327,6 @@ struct CareEditor: View {
             }
             .onAppear {
                 if isNew, event.kind == .diaper, event.diaper == nil { event.diaper = .wet }
-                asleep = !isNew && event.kind == .sleep && event.end == nil
-                wake = event.end ?? .now
             }
         }
         .fitsContent(fit)

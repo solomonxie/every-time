@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><script src=c.js></script><style>
+.t0{font-size:14px;font-weight:700;margin:0 0 2px}.t1{font-size:11.5px;color:var(--mut);margin-bottom:10px}
+.sb{display:flex;align-items:center;gap:5px;border-radius:16px;padding:10px 11px;background:rgba(99,102,241,.14);margin:6px 0 10px;font-size:13px}
+.sb b{flex:1;font-size:13px}.ch{display:inline-flex;gap:4px;align-items:center;padding:4px 7px;border-radius:99px;background:#000;font-size:12px;font-weight:600}
+.r{display:flex;align-items:center;gap:11px;padding:9px 0;font-size:14px}.r .tm{width:66px;color:var(--mut);font-size:13px}
+.r .ic{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;flex:none}
+.r .tx{flex:1;font-weight:500}.r .dot{width:18px;height:18px;border-radius:50%;background:#ef4444;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center}
+.r.gap .tx{color:var(--mut)}.e{font-size:20px;width:24px;text-align:center}
+</style></head><body><div class="ph dark" id=a></div><div class="ph dark" id=b></div><div class="ph dark" id=c></div><div class="ph dark" id=d></div><script>
+const feed='<span class=ic style="background:#3b82f6">🍼</span>';
+const iRow=(tm,ic,tx,me=1)=>'<div class=r><span class=tm>'+tm+'</span>'+ic+'<span class=tx>'+tx+'</span>'+(me?'<span class=dot>C</span>':'')+'</div>';
+const iGap=(tm,ic,tx)=>'<div class="r gap"><span class=tm>'+tm+'</span>'+ic+'<span class=tx>'+tx+'</span></div>';
+function iPhone(id,title,sub,name,glyph,color){
+  const ic='<span class=ic style="background:'+color+'">'+glyph+'</span>';
+  const chipIc='<span style="color:'+color+'">'+glyph+'</span>';
+  document.getElementById(id).innerHTML='<div class=t0>'+title+'</div><div class=t1>'+sub+'</div>'
+  +'<div class=sb><b>Today so far</b><span class=ch>🍼 22</span><span class=ch>💧 5</span><span class=ch>💩 9</span><span class=ch>'+chipIc+' 2 h 7 m</span></div>'
+  +iRow('6:42 PM',feed,'Breastfeeding · 13 min · Right')
+  +iRow('6:40 PM',feed,'Breast milk bottle · 30 ml')
+  +iGap('5:45 PM',ic,name+' · 55 m')
+  +iRow('5:30 PM',feed,'Breastfeeding · 15 min · Left')
+  +iRow('4:51 PM',feed,'Breastfeeding · 15 min · Right')
+  +iRow('4:22 PM',feed,'Breastfeeding · 15 min · Left')
+  +iGap('2:15 PM',ic,name+' · 2 h 7 m')
+  +iRow('2:15 PM','<span class=e>💩</span>','Poop · yellow',0);
+}
+iPhone('a','A · Calm','Soft, says nothing was needed. Leaf, mint.','Calm','🌿','#10b981');
+iPhone('b','B · Rest','Baby likely dozed; no promise it was sleep. Moon, indigo.','Rest','☾','#6366f1');
+iPhone('c','C · Break','Plain: a break for everyone. Pause, teal.','Break','❚❚','#14b8a6');
+iPhone('d','D · Settled','Warm, parent-speak. Heart, pink.','Settled','♥','#ec4899');
+</script></body></html>

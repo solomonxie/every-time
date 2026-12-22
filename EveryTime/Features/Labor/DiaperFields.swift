@@ -104,13 +104,36 @@ extension LaborEvent.Kind {
 }
 
 extension LaborEvent {
-    /// Diaper rows show what was in the diaper; nil while details are unset.
-    var diaperEmoji: String? {
+    enum Badge: Equatable { case emoji(String), pee }
+
+    /// Drawn instead of the tinted circle; a diaper with both or no details keeps the diaper icon.
+    var badge: Badge? {
+        if kind == .fed { return .emoji(feed == .breast ? "🤱" : feed == .solids ? "🥣" : "🍼") }
         guard kind == .diaper || kind == .wet || kind == .dirty else { return nil }
         switch (wets, dirties) {
-        case (true, true): return "💧💩"
-        case (false, true): return "💩"
-        default: return diaper == nil && kind == .diaper ? nil : "💧"
+        case (true, true): return nil
+        case (false, true): return .emoji("💩")
+        default: return diaper == nil && kind == .diaper ? nil : .pee
         }
     }
+}
+
+struct BadgeView: View {
+    /// Every row icon sits in this width so titles line up.
+    static let slot: CGFloat = 30
+    let badge: LaborEvent.Badge
+
+    var body: some View {
+        Group {
+            switch badge {
+            case .emoji(let text): Text(text).font(.system(size: 24))
+            case .pee: PeeDrop().font(.system(size: 20))
+            }
+        }
+        .frame(width: BadgeView.slot, height: 30)
+    }
+}
+
+struct PeeDrop: View {
+    var body: some View { Image(systemName: "drop.fill").foregroundStyle(.yellow) }
 }

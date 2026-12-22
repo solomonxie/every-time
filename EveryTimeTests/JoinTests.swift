@@ -29,12 +29,12 @@ private func richProfile() -> LaborProfile {
     ]
     var note = event(.note, 2); note.text = "Hiccups"; note.about = "baby"
     var alarm = event(.alarm, 3); alarm.med = med; alarm.text = "Ibuprofen 400 mg"
-    var sleep = event(.sleep, 4); sleep.end = at(94)
+    var nap = event(.note, 4); nap.text = "Sleep · 1 h 30 m"; nap.about = "baby"
     var fed = event(.fed, 5); fed.feed = .breast; fed.level = 15; fed.text = "Left"; fed.note = "Latched well"
     var waters = event(.waters, 7); waters.fluid = .greenBrown
     var stage = event(.stage, 8); stage.stage = .hospital
     var diaper = event(.diaper, 9); diaper.diaper = .both
-    p.events = [note, alarm, sleep, fed, waters, stage, diaper]
+    p.events = [note, alarm, nap, fed, waters, stage, diaper]
     return p
 }
 
@@ -86,11 +86,11 @@ struct JoinMergeTests {
         let shared = UUID(), gone = UUID(), tie = UUID()
         let a = [entry(event(.fed, 0, id: shared), 1, by: me),
                  entry(event(.wet, 2, id: gone), 2, by: me),
-                 entry(event(.sleep, 3, id: tie), 5, by: me),
+                 entry(event(.mood, 3, id: tie), 5, by: me),
                  entry(event(.dirty, 4), 1, by: me)]
         let b = [entry(event(.fed, 1, id: shared), 3, by: partner),
                  entry(event(.wet, 2, id: gone), 4, by: partner, deleted: true),
-                 entry(event(.sleep, 8, id: tie), 5, by: partner)]
+                 entry(event(.mood, 8, id: tie), 5, by: partner)]
         let c = [entry(event(.fed, 9, id: shared), 2, by: "C"),
                  entry(event(.wet, 2, id: gone), 6, by: "C"),
                  entry(event(.note, 3), 1, by: "C")]
@@ -117,8 +117,8 @@ struct JoinMergeTests {
         let merged = Dictionary(uniqueKeysWithValues: JoinMerge.merge(sets()).map { ($0.id, $0) })
         let fed = merged.values.first { $0.logKind == "event.fed" }
         #expect(fed?.modifiedBy == partner)
-        let sleep = merged.values.first { $0.logKind == "event.sleep" }
-        #expect(sleep?.modifiedBy == partner)
+        let mood = merged.values.first { $0.logKind == "event.mood" }
+        #expect(mood?.modifiedBy == partner)
         #expect(merged.count == 5)
     }
 
@@ -133,11 +133,6 @@ struct JoinMergeTests {
             guard case .contraction(let c) = merged.first?.item else { Issue.record("no contraction"); return }
             #expect(c.end == at(1) && c.strength == .strong)
         }
-        var sleep = event(.sleep, 0)
-        let asleep = entry(sleep, 3, by: me)
-        sleep.end = at(30)
-        let awake = entry(sleep, 2, by: partner)
-        #expect(LaborProfile(name: "x").applying(JoinMerge.merge([[asleep], [awake]])).events.first?.end == at(30))
     }
 
     @Test func tombstoneWinsOnlyWhenNewest() {
@@ -299,7 +294,7 @@ struct JoinPreviewTests {
         let shared = event(.wet, 20)
         let mine = [entry(event(.fed, 0), 0, by: me), entry(shared, 0, by: me), entry(event(.note, 40), 0, by: me)]
             + [JoinEntry(.profile(JoinProfileMeta(LaborProfile(name: "x"))), id: UUID(), modifiedAt: t0, by: me)]
-        let theirs = [entry(event(.fed, 1), 0, by: partner), entry(shared, 1, by: partner), entry(event(.sleep, 60), 0, by: partner)]
+        let theirs = [entry(event(.fed, 1), 0, by: partner), entry(shared, 1, by: partner), entry(event(.mood, 60), 0, by: partner)]
         let preview = JoinPreview(mine: mine, theirs: theirs)
         let counts: [Int] = [preview.yours, preview.theirs, preview.duplicates, preview.total]
         #expect(counts == [3, 3, 1, 5])
@@ -390,13 +385,9 @@ struct JoinAuthorTests {
     @Test func twoRunningAfterAMergeLeaveOnlyTheNewestOn() {
         var profile = LaborProfile(name: "L")
         profile.contractions = [Contraction(start: at(0)), Contraction(start: at(0.5))]
-        var asleep = event(.sleep, 1), later = event(.sleep, 2)
-        asleep.end = nil; later.end = nil
-        profile.events = [asleep, later]
         let closed = profile.closeOlderRunning()
         #expect(closed)
         #expect(profile.contractions.map(\.end) == [at(0.5), nil])
-        #expect(profile.events.map(\.end) == [at(2), nil])
         let again = profile.closeOlderRunning()
         #expect(!again)
     }

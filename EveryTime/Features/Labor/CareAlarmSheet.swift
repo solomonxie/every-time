@@ -56,28 +56,7 @@ struct CareAlarmSheet: View {
                     check("Feed", "waterbottle.fill", .feed, next, on: $settings.feedOn, gap: $settings.feedGap, range: 60...360, after: "feed")
                     check("Diaper check", "drop.fill", .diaper, next, on: $settings.diaperOn, gap: $settings.diaperGap, range: 30...360, after: "diaper")
                 } footer: {
-                    Text("Counted from the last one you log. Night, sleep and waking are handled for you.")
-                }
-                Section {
-                    Toggle(isOn: $settings.sleepOn) {
-                        HStack(spacing: 12) {
-                            Image(systemName: "moon.zzz.fill").frame(width: 24)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Long sleep")
-                                if settings.sleepOn {
-                                    Text(next[CareAlarmKind.sleep.rawValue].map { "Rings " + $0.formatted(date: .omitted, time: .shortened) } ?? "Only while baby is asleep")
-                                        .font(.caption).foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-                    }
-                    if settings.sleepOn {
-                        Stepper("First 2 weeks: \(Self.text(settings.sleepNewbornGap)) after the last feed", value: $settings.sleepNewbornGap, in: 120...360, step: 30)
-                        Stepper(settings.sleepOlderGap == 0 ? "After 2 weeks: off" : "After 2 weeks: \(Self.text(settings.sleepOlderGap)) asleep",
-                                value: $settings.sleepOlderGap, in: 0...720, step: 30)
-                    }
-                } footer: {
-                    Text("Mayo Clinic: until a newborn is back to birth weight (1 to 2 weeks), wake for a feed after 4 hours. A guide, not medical advice; follow your doctor's plan.")
+                    Text("Counted from the last one you log. Longer gaps at night are handled for you.")
                 }
                 Section("Yours") {
                     ForEach(profile.medicines) { med in

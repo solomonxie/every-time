@@ -127,7 +127,7 @@ extension LaborProfile {
         return profile
     }
 
-    /// Two phones started one each: only the newest stays running, the older ends where it began. True when anything closed.
+    /// Two phones started a contraction each: only the newest stays running, the older ends where it began. True when anything closed.
     mutating func closeOlderRunning() -> Bool {
         var closed = false
         let open = contractions.filter { $0.end == nil }.sorted { $0.start < $1.start }
@@ -135,14 +135,6 @@ extension LaborProfile {
             for c in open.dropLast() {
                 guard let i = contractions.firstIndex(where: { $0.id == c.id }) else { continue }
                 contractions[i].end = max(c.start, newest.start)
-                closed = true
-            }
-        }
-        let asleep = events.filter { $0.kind == .sleep && $0.end == nil }.sorted { $0.time < $1.time }
-        if let newest = asleep.last {
-            for e in asleep.dropLast() {
-                guard let i = events.firstIndex(where: { $0.id == e.id }) else { continue }
-                events[i].end = max(e.time, newest.time)
                 closed = true
             }
         }

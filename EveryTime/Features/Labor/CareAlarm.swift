@@ -47,7 +47,6 @@ enum CareAlarm {
             let (title, done, tint): (String, String, Color) = switch kind {
             case .feed: ("Feed time", "Fed now", .blue)
             case .diaper: ("Check the diaper", "Changed", .orange)
-            case .sleep: ("Asleep a long while: time to check and feed", "I'm up", .purple)
             }
             result.append(Ring(key: kind.rawValue, time: time, title: title, done: done, symbol: kind.symbol, tint: tint))
         }
@@ -141,20 +140,10 @@ enum CareAlarm {
             event = LaborEvent(kind: .alarm, time: .now)
             event.med = id
             event.text = profile.medicines.first { $0.id == id }?.label
-        } else if key == CareAlarmKind.sleep.rawValue {
-            profile.events = profile.events.map { event in
-                guard event.isAsleep else { return event }
-                var woke = event
-                woke.end = .now
-                return woke
-            }
-            await write(profile, into: &profiles)
-            return
         } else {
             let fed = key == CareAlarmKind.feed.rawValue
             event = LaborEvent(kind: fed ? .fed : .diaper, time: .now)
             if fed { event.feed = profile.events.last { $0.kind == .fed && $0.feed != nil }?.feed }
-            profile.events = LaborEvent.endingSleeps(in: profile.events, at: event.time, by: event.kind)
         }
         profile.events.append(event)
         await write(profile, into: &profiles)

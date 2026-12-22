@@ -201,15 +201,12 @@ struct LaborView: View {
     private func logCare(_ kind: LaborEvent.Kind) {
         var event = LaborEvent(kind: kind, time: .now)
         if kind == .fed { event.feed = events.last { $0.kind == .fed && $0.feed != nil }?.feed }
-        let before = events
-        events = LaborEvent.endingSleeps(in: events, at: event.time, by: kind) + [event]
+        events.append(event)
         tallies += 1
         let owner = profile.id
-        let woken = Dictionary(uniqueKeysWithValues: before.filter(\.isAsleep).map { ($0.id, $0) })
         withAnimation(.snappy) {
             toast = Toast(text: "\(kind.tileTitle) logged") {
                 delete([event.id], from: owner, quietly: true)
-                if !woken.isEmpty { events = events.map { woken[$0.id] ?? $0 } }
             }
         }
     }
@@ -278,7 +275,7 @@ struct LaborView: View {
         if events.contains(where: { $0.id == event.id }) {
             events = events.map { $0.id == event.id ? event : $0 }
         } else {
-            events = LaborEvent.endingSleeps(in: events, at: event.time, by: event.kind) + [event]
+            events.append(event)
         }
     }
 

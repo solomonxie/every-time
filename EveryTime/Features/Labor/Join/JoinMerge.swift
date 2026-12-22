@@ -34,11 +34,10 @@ enum JoinMerge {
 }
 
 extension JoinEntry {
-    /// A contraction or sleep still on.
+    /// A contraction still on.
     var isRunning: Bool {
         switch item {
         case .contraction(let c): c.end == nil
-        case .event(let e): e.kind == .sleep && e.end == nil
         default: false
         }
     }
@@ -46,7 +45,6 @@ extension JoinEntry {
     var end: Date? {
         switch item {
         case .contraction(let c): c.end
-        case .event(let e) where e.kind == .sleep: e.end
         default: nil
         }
     }
@@ -55,7 +53,6 @@ extension JoinEntry {
         var copy = self
         switch item {
         case .contraction(var c): c.end = end; copy.payload = Self.encode(c)
-        case .event(var e): e.end = end; copy.payload = Self.encode(e)
         default: break
         }
         return copy

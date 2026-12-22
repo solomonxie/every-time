@@ -4,7 +4,7 @@ struct DaySummary: Equatable {
     var feeds = 0
     var pees = 0
     var poops = 0
-    var longestQuiet: TimeInterval = 0
+    var longestRest: TimeInterval = 0
 
     init(day: Date, events: [LaborEvent], now: Date, calendar: Calendar = .current) {
         let start = calendar.startOfDay(for: day)
@@ -16,10 +16,14 @@ struct DaySummary: Equatable {
             if event.wets { pees += 1 }
             if event.dirties { poops += 1 }
         }
-        longestQuiet = zip(today, today.dropFirst()).map { $1.time.timeIntervalSince($0.end ?? $0.time) }.max() ?? 0
+        longestRest = zip(today, today.dropFirst()).map { Self.rest(after: $0, before: $1) }.max() ?? 0
     }
 
     static func counts(_ event: LaborEvent) -> Bool { [.fed, .diaper, .wet, .dirty].contains(event.kind) }
+
+    static func rest(after earlier: LaborEvent, before later: LaborEvent) -> TimeInterval {
+        max(0, later.time.timeIntervalSince(earlier.finish))
+    }
 }
 
 struct DaySummaryBox: View {
@@ -35,15 +39,15 @@ struct DaySummaryBox: View {
         HStack(spacing: 6) {
             Text(title).font(.subheadline.weight(.bold))
             Spacer(minLength: 4)
-            chip(LaborEvent.Kind.fed.icon.foregroundStyle(.blue), "\(summary.feeds)")
-            chip(Text("💧"), "\(summary.pees)")
+            chip(Text("🍼"), "\(summary.feeds)")
+            chip(PeeDrop(), "\(summary.pees)")
             chip(Text("💩"), "\(summary.poops)")
-            if summary.longestQuiet >= 60 { chip(Text("🌙"), LaborAnalysis.span(summary.longestQuiet)) }
+            if summary.longestRest >= 60 { chip(Image(systemName: "moon.fill").foregroundStyle(.indigo), LaborAnalysis.span(summary.longestRest)) }
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
         .background(Color.indigo.opacity(0.1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(title): \(summary.feeds) feeds, \(summary.pees) pees, \(summary.poops) poops, longest quiet \(LaborAnalysis.span(summary.longestQuiet))")
+        .accessibilityLabel("\(title): \(summary.feeds) feeds, \(summary.pees) pees, \(summary.poops) poops, longest rest \(LaborAnalysis.span(summary.longestRest))")
     }
 
     private func chip<Icon: View>(_ icon: Icon, _ text: String) -> some View {

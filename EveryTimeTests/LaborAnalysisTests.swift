@@ -232,7 +232,7 @@ struct LaborAnalysisTests {
         let removed = LaborRemoval(taking: [a.id, c.id], from: profile)
         profile.events.removeAll { $0.id == a.id }
         profile.contractions = []
-        let newer = LaborEvent(kind: .sleep, time: date(2026, 10, 18, 4))
+        let newer = LaborEvent(kind: .note, time: date(2026, 10, 18, 4))
         profile.events.append(newer)
         removed.restore(into: &profile)
         #expect(profile.events.map(\.id) == [a.id, b.id, newer.id])

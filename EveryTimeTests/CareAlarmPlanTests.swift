@@ -7,9 +7,7 @@ struct CareAlarmPlanTests {
     private func at(_ h: Int, _ m: Int = 0, day: Int = 20) -> Date {
         calendar.date(from: DateComponents(year: 2026, month: 3, day: day, hour: h, minute: m))!
     }
-    private func event(_ kind: LaborEvent.Kind, _ time: Date, end: Date? = nil) -> LaborEvent {
-        var e = LaborEvent(kind: kind, time: time); e.end = end; return e
-    }
+    private func event(_ kind: LaborEvent.Kind, _ time: Date) -> LaborEvent { LaborEvent(kind: kind, time: time) }
     private var feeds: CareAlarmSettings { var s = CareAlarmSettings(); s.feedOn = true; return s }
     private let old = Date(timeIntervalSince1970: 0)
 
@@ -41,17 +39,6 @@ struct CareAlarmPlanTests {
         #expect(next(.feed, [event(.fed, at(20))], s, now: at(21)) == at(0, day: 21))
     }
 
-    @Test func sleepPausesFeedAfterTwoWeeksButNotBefore() {
-        let sleeping = [event(.fed, at(13)), event(.sleep, at(13, 30))]
-        #expect(next(.feed, sleeping, feeds, now: at(14)) == nil)
-        #expect(next(.feed, sleeping, feeds, now: at(14), birth: at(8, day: 15)) == at(16))
-    }
-
-    @Test func wakingAfterALongGapBringsTheFeedForward() {
-        let events = [event(.fed, at(8)), event(.sleep, at(9), end: at(13, 40))]
-        #expect(next(.feed, events, feeds, now: at(14, 5)) == at(14, 10))
-    }
-
     @Test func nightNeverShortensAGap() {
         var s = feeds; s.feedGap = 330
         #expect(next(.feed, [event(.fed, at(19))], s, now: at(20)) == at(0, 30, day: 21))
@@ -80,21 +67,13 @@ struct CareAlarmPlanTests {
     @Test func oldSettingsWithoutNewFieldsDecode() throws {
         let s = try JSONDecoder().decode(CareAlarmSettings.self, from: Data(#"{"feedOn":true,"feedGap":200}"#.utf8))
         #expect(s.feedOn && s.feedGap == 200)
-        #expect(s.ringsAsAlarm && s.pauseWhileAsleep && !s.diaperOn && s.diaperGap == 120)
+        #expect(s.ringsAsAlarm && !s.diaperOn && s.diaperGap == 120)
     }
 
     @Test func oldScheduledAlarmWithoutTitleDecodes() throws {
         let json = #"{"x":{"id":"1C0F9A4E-1B7D-4C2A-9E57-3A1F0D2B8C11","time":0,"system":true}}"#
         let held = try JSONDecoder().decode([String: CareAlarm.Scheduled].self, from: Data(json.utf8))
         #expect(held["x"]?.system == true && held["x"]?.title == "")
-    }
-
-    @Test func feedPausesOnlyForARecentOpenLatestSleep() {
-        let fed = event(.fed, at(13, 20))
-        #expect(next(.feed, [fed, event(.sleep, at(13, 30))], feeds, now: at(14)) == nil)
-        #expect(next(.feed, [fed, event(.sleep, at(1))], feeds, now: at(14)) == at(16, 20))
-        let forgotten = event(.sleep, at(10))
-        #expect(next(.feed, [fed, forgotten, event(.sleep, at(13, 30), end: at(13, 50))], feeds, now: at(14)) == at(16, 20))
     }
 
     @Test func notesFollowTheirAbout() {

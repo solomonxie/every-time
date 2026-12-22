@@ -26,7 +26,7 @@ struct Contraction: Identifiable, Codable, Hashable {
 struct LaborEvent: Identifiable, Codable, Hashable {
     enum Kind: String, Codable, CaseIterable {
         case waters, bleeding, show, lessMovement, rested, note, stage, pushing, moved, fed, wet, dirty
-        case diaper, sleep, meds, pain, mood, lochia, alarm
+        case diaper, meds, pain, mood, lochia, alarm
 
         var title: String {
             switch self {
@@ -43,7 +43,6 @@ struct LaborEvent: Identifiable, Codable, Hashable {
             case .wet: "Wet diaper"
             case .dirty: "Dirty diaper"
             case .diaper: "Diaper"
-            case .sleep: "Sleep"
             case .meds: "Meds"
             case .alarm: "Alarm"
             case .pain: "Pain"
@@ -67,7 +66,6 @@ struct LaborEvent: Identifiable, Codable, Hashable {
             case .wet: "drop"
             case .dirty: "toilet"
             case .diaper: "drop.fill"
-            case .sleep: "moon.fill"
             case .meds: "pills.fill"
             case .alarm: "alarm.fill"
             case .pain: "bandage.fill"
@@ -84,7 +82,7 @@ struct LaborEvent: Identifiable, Codable, Hashable {
 
         /// After-birth logs, kept out of the labor timeline.
         var isCare: Bool { isBaby || isMom || self == .alarm }
-        var isBaby: Bool { [.fed, .wet, .dirty, .diaper, .sleep].contains(self) }
+        var isBaby: Bool { [.fed, .wet, .dirty, .diaper].contains(self) }
         var isMom: Bool { [.meds, .pain, .mood, .lochia].contains(self) }
     }
 
@@ -178,16 +176,12 @@ struct LaborEvent: Identifiable, Codable, Hashable {
     var fluid: Fluid?
     var text: String?
     var stage: LaborStage?
-    /// Sleep end; nil while asleep.
-    var end: Date?
-    /// ml for a bottle, 0–10 pain, 1–5 mood.
+    /// ml for a bottle, minutes at the breast, 0–10 pain, 1–5 mood.
     var level: Int?
     var diaper: Diaper?
     var pee: PeeAmount?
     var stool: Stool?
     var texture: Texture?
-    /// What ended this sleep when it was not set by hand ("feed" or "diaper").
-    var endedBy: Kind?
     var feed: Feed?
     var note: String?
     /// The alarm an `.alarm` (or older `.meds`) entry belongs to.
@@ -216,7 +210,6 @@ struct LaborEvent: Identifiable, Codable, Hashable {
             if wets, let pee { parts.append(pee.title.lowercased()) }
             if dirties, let stool { parts.append(stool.title.lowercased()) }
             return parts.joined(separator: " · ")
-        case .sleep: return end.map { "Sleep · " + LaborAnalysis.span($0.timeIntervalSince(time)) } ?? "Sleeping"
         case .fed:
             guard let feed else { return [text, level.map { "\($0) ml" }].compactMap { $0 }.joined(separator: " · ").nilIfEmpty ?? "Feed" }
             let amount = level.map { feed == .breast ? "\($0) min" : feed == .solids ? "" : "\($0) ml" }
@@ -239,21 +232,46 @@ private extension String {
 }
 
 extension LaborEvent {
-    var isAsleep: Bool { kind == .sleep && end == nil }
-
-    /// Logging a feed or diaper wakes the baby: open sleeps that began before `time` end there.
-    static func endingSleeps(in events: [LaborEvent], at time: Date, by kind: Kind) -> [LaborEvent] {
-        guard kind == .fed || kind == .diaper else { return events }
-        return events.map { event in
-            guard event.isAsleep, event.time <= time else { return event }
-            var ended = event
-            ended.end = time
-            ended.endedBy = kind
-            return ended
-        }
-    }
+    /// When the baby was free again: breastfeeding lasts its minutes.
+    var finish: Date { kind == .fed && feed == .breast ? time.addingTimeInterval(Double(level ?? 0) * 60) : time }
 
     static let moods = ["Low", "Down", "Okay", "Good", "Great"]
+}
+
+extension LaborEvent {
+    private enum RetiredKeys: String, CodingKey { case end }
+
+    /// Sleep entries are gone: an old one reads as a baby note "Sleep · 2 h".
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        time = try c.decode(Date.self, forKey: .time)
+        fluid = try c.decodeIfPresent(Fluid.self, forKey: .fluid)
+        text = try c.decodeIfPresent(String.self, forKey: .text)
+        stage = try c.decodeIfPresent(LaborStage.self, forKey: .stage)
+        level = try c.decodeIfPresent(Int.self, forKey: .level)
+        diaper = try c.decodeIfPresent(Diaper.self, forKey: .diaper)
+        pee = try c.decodeIfPresent(PeeAmount.self, forKey: .pee)
+        stool = try c.decodeIfPresent(Stool.self, forKey: .stool)
+        texture = try c.decodeIfPresent(Texture.self, forKey: .texture)
+        feed = try c.decodeIfPresent(Feed.self, forKey: .feed)
+        note = try c.decodeIfPresent(String.self, forKey: .note)
+        med = try c.decodeIfPresent(UUID.self, forKey: .med)
+        about = try c.decodeIfPresent(String.self, forKey: .about)
+        let raw = try c.decode(String.self, forKey: .kind)
+        guard raw == "sleep" else {
+            guard let kind = Kind(rawValue: raw) else {
+                throw DecodingError.dataCorruptedError(forKey: .kind, in: c, debugDescription: "Unknown kind \(raw)")
+            }
+            self.kind = kind
+            return
+        }
+        let end = try decoder.container(keyedBy: RetiredKeys.self).decodeIfPresent(Date.self, forKey: .end)
+        kind = .note
+        about = "baby"
+        level = nil
+        text = end.map { "Sleep · " + LaborAnalysis.span($0.timeIntervalSince(time)) } ?? "Sleep"
+    }
 }
 
 /// Where in labor you are; picked by you, suggested by the timing.
