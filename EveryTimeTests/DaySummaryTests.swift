@@ -65,4 +65,14 @@ struct DaySummaryTests {
         #expect(trend.count == 7)
         #expect(trend.last?.day == calendar.startOfDay(for: at(0)))
     }
+
+    @Test func estimateAddsWhatPastDaysLoggedAfterThisTime() {
+        let past = [18, 19].flatMap { d in [7, 10, 16, 21].map { LaborEvent(kind: .fed, time: at($0, day: d)) } }
+        let events = past + [LaborEvent(kind: .fed, time: at(8)), LaborEvent(kind: .fed, time: at(11))]
+        let trend = DaySummary.trend(ending: at(0), events: events, now: at(12), calendar: calendar)
+        #expect(DaySummary.estimate(.feeds, trend: trend, events: events, now: at(12), calendar: calendar) == 4)
+        let early = DaySummary.trend(ending: at(0), events: past, now: at(1), calendar: calendar)
+        #expect(DaySummary.estimate(.feeds, trend: early, events: past, now: at(1), calendar: calendar) == 4)
+        #expect(DaySummary.estimate(.feeds, trend: Array(trend.suffix(1)), events: events, now: at(12), calendar: calendar) == nil)
+    }
 }

@@ -1,0 +1,62 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><script src=c.js></script><style>
+.qt0{font-size:14px;font-weight:700;margin:0 0 2px}.qt1{font-size:11.5px;color:var(--mut);margin-bottom:10px;min-height:44px}
+.qbox{border-radius:18px;background:rgba(99,102,241,.14);padding:10px 11px;margin-bottom:10px}
+.qhd{display:flex;align-items:center;gap:5px;font-size:13px}.qhd b{flex:1}.qch{display:inline-flex;gap:3px;align-items:center;padding:4px 7px;border-radius:99px;background:#000;font-size:12px;font-weight:600}
+.qcv{color:var(--mut);font-size:12px;margin-left:2px}
+.qex{margin-top:10px;border-top:1px solid rgba(255,255,255,.08);padding-top:10px;font-size:12.5px}
+.qg{display:grid;grid-template-columns:1fr 1fr;gap:7px}.qtl{background:rgba(0,0,0,.45);border-radius:12px;padding:8px 9px;position:relative}
+.qtl .qk{font-size:11px;color:var(--mut)}.qtl .qv{font-size:17px;font-weight:700;margin:1px 0}.qtl .qs{font-size:11px;color:var(--mut)}
+.qsel{outline:2px solid #8b5cf6}
+.qwarn{color:#fbbf24}
+.qyd{display:inline-block;width:9px;height:9px;background:#ca8a04;border-radius:0 50% 50% 50%;transform:rotate(45deg)}
+.qcap{font-size:11px;color:var(--mut);margin:10px 0 2px;display:flex;justify-content:space-between}
+.qseg{display:inline-flex;background:rgba(0,0,0,.5);border-radius:8px;padding:2px;font-size:11px}.qseg span{padding:2px 8px;border-radius:6px}.qseg .on{background:#334155;color:#fff}
+.qlg{display:flex;gap:10px;font-size:11px;color:var(--mut);margin-top:4px}.qlg i{display:inline-block;width:12px;height:2px;vertical-align:3px;margin-right:4px;border-radius:1px}
+.qnote{font-size:11.5px;color:var(--mut);margin-top:8px}
+svg text{font:10px -apple-system,system-ui,sans-serif;fill:#9ca3af}
+
+.qtag{font-size:10px;color:#e5e7eb}
+</style></head><body><div class="ph dark" id=a></div><div class="ph dark" id=b></div><div class="ph dark" id=c></div><script>
+const C={feed:'#3b82f6',pee:'#ca8a04',poop:'#c2410c',rest:'#8b5cf6'};
+const BG='#14141c';
+const q_full={feed:[8,10,12,14,16,19],pee:[2,3,4,5,6,7],poop:[4,3,3,4,6,6],rest:[9.5,8,7.5,7,6.5,8.1]};
+const bynow={feed:[5,6,7,9,10,12],pee:[1,2,3,3,4,4],poop:[3,2,2,2,4,4],rest:[5.6,5,4.8,4.4,4,5.1]};
+const q_today={feed:12,pee:4,poop:3,rest:4.2};
+const H='<div class=qhd><b>Today so far</b><span class=qch>🍼 12</span><span class=qch><span class=qyd></span> 4</span><span class=qch>💩 3</span><span class=qch><span style="color:#8b5cf6">☾</span> 4 h 10 m</span><span class=qcv>⌃</span></div>';
+const q_sub={feed:'🤱 9 · 🍼 3',pee:'yesterday 7',poop:'yesterday 6',rest:'longest 2 h 10'};
+const q_val={feed:'12',pee:'4',poop:'3',rest:'4 h 10 m'};
+const q_name={feed:'Feeds',pee:'Pee',poop:'Poop',rest:'Rest'};
+
+function qChart(k,mode,o={}){
+  const w=o.w||328,h=o.h||120,ax=!o.spark,pl=ax?22:2,pr=ax?(mode=='excl'||mode=='stub'?60:16):4,pt=ax?10:3,pb=ax?16:3,c=C[k];
+  const past=q_full[k],t=q_today[k],shares=past.map((v,i)=>bynow[k][i]/v),ps=shares.map(x=>t/x),proj=t*past.reduce((a,b)=>a+b)/bynow[k].reduce((a,b)=>a+b),lo=Math.min(...ps),hi=Math.max(...ps);
+  const showToday=true;const n=showToday?7:6;
+  const all=past.concat([t]).concat([proj,hi]);
+  const max=o.max||Math.ceil(Math.max(...all)/5)*5;
+  const X=i=>pl+i*(w-pl-pr)/(n-1),Y=v=>pt+(h-pt-pb)*(1-v/max);
+  const lw=o.spark?1.8:2,r=o.spark?2.2:3.5;
+  let s='<svg width='+w+' height='+h+'>';
+  if(ax){[0,Math.round(max/2),max].forEach(v=>{s+='<line x1='+pl+' x2='+(w-pr)+' y1='+Y(v)+' y2='+Y(v)+' stroke="rgba(255,255,255,.08)" /><text x='+(pl-4)+' y='+(Y(v)+3)+' text-anchor=end>'+v+(k=='rest'?'h':'')+'</text>';});
+    const ds=['16','17','18','19','20','21','Today'].slice(0,n);ds.forEach((d,i)=>{s+='<text x='+X(i)+' y='+(h-3)+' text-anchor=middle'+(i==6?' style="fill:#e5e7eb"':'')+'>'+d+'</text>';});}
+  s+='<polyline fill=none stroke='+c+' stroke-width='+lw+' stroke-linejoin=round stroke-linecap=round points="'+past.map((y,i)=>X(i)+','+Y(y)).join(' ')+'" />';
+  const F=v=>k=='rest'?v.toFixed(1)+'h':Math.round(v);
+  if(mode=='p3'){s+='<line x1='+X(6)+' y1='+Y(lo)+' x2='+X(6)+' y2='+Y(hi)+' stroke='+c+' stroke-opacity=.3 stroke-width='+(o.spark?4:12)+' stroke-linecap=round />';}
+  if(mode=='p2'&&!o.spark){s+='<line x1='+X(6)+' y1='+Y(0)+' x2='+X(6)+' y2='+Y(t)+' stroke='+c+' stroke-opacity=.35 stroke-width=8 stroke-linecap=round />';}
+  s+='<line x1='+X(5)+' y1='+Y(past[5])+' x2='+X(6)+' y2='+Y(proj)+' stroke='+c+' stroke-width='+lw+' stroke-dasharray="2 3" />';
+  if(!o.spark){past.forEach((y,i)=>{s+='<circle cx='+X(i)+' cy='+Y(y)+' r='+r+' fill='+c+' stroke='+BG+' stroke-width=2 />';});}
+  else s+='<circle cx='+X(5)+' cy='+Y(past[5])+' r='+r+' fill='+c+' />';
+  s+='<circle cx='+X(6)+' cy='+Y(proj)+' r='+r+' fill='+BG+' stroke='+c+' stroke-width=1.8 />';
+  if(!o.spark){
+    s+='<text x='+(X(6)-9)+' y='+(Y(proj)-7)+' text-anchor=end class=qtag>~'+F(proj)+'</text>';
+    if(mode=='p2')s+='<text x='+(X(6)-9)+' y='+(Y(t)+4)+' text-anchor=end class=qtag>'+F(t)+' so far</text>';
+    if(mode=='p3')s+='<text x='+(X(6)-9)+' y='+(Y(proj)+13)+' text-anchor=end>'+F(lo)+'–'+F(hi)+'</text>';
+  }
+  return s+'</svg>';}
+
+function qTiles(mode,sel){return '<div class=qg>'+['feed','pee','poop','rest'].map(k=>'<div class="qtl'+(k==sel?' qsel':'')+'"'+(k==sel?' style="outline-color:'+C[k]+'"':'')+'><div class=qk>'+q_name[k]+'</div><div class=qv>'+q_val[k]+'</div><div class=qs>'+q_sub[k]+'</div><div style="position:absolute;right:8px;top:10px">'+qChart(k,mode,{spark:1,w:mode=='stub'?60:54,h:24})+'</div></div>').join('')+'</div>';}
+function P(id,t,s,mode,cap,extra=''){document.getElementById(id).innerHTML='<div class=qt0>'+t+'</div><div class=qt1>'+s+'</div><div class=qbox>'+H+'<div class=qex>'+qTiles(mode,'feed')+'<div class=qcap><span>Feeds per day</span>'+extra+'</div>'+qChart('feed',mode)+'<div class=qnote>'+cap+'</div></div></div>';}
+
+P('a','B1 · Dotted to the estimate','Today\'s dot sits where the day will likely end, hollow and dotted. No fake dip. The tile still shows the real number so far.','p1','~19 by midnight · avg 13 · yesterday 19');
+P('b','B2 · Estimate + so far','Same, plus a faint bar from zero to what\'s logged so far, so you see both.','p2','12 so far · heading for ~19 · yesterday 19');
+P('c','B3 · Estimate with a range','The faint band spans what past days suggest. Honest about the guess; widens on uneven days.','p3','Likely 19–21 by midnight · yesterday 19');
+</script></body></html>

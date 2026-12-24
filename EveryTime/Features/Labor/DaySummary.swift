@@ -39,6 +39,18 @@ struct DaySummary: Equatable {
         var id: Date { day }
     }
 
+    /// Today's likely end-of-day value: so far plus what past days added after this time of day.
+    static func estimate(_ metric: SummaryMetric, trend: [Day], events: [LaborEvent], now: Date, calendar: Calendar = .current) -> Double? {
+        guard let today = trend.last, trend.count > 1 else { return nil }
+        let elapsed = now.timeIntervalSince(today.day)
+        let past = trend.dropLast()
+        let after = past.map { day in
+            metric.value(day.summary) - metric.value(DaySummary(day: day.day, events: events, now: day.day.addingTimeInterval(elapsed), calendar: calendar))
+        }
+        let value = metric.value(today.summary) + max(0, after.reduce(0, +) / Double(after.count))
+        return metric == .rest ? value : value.rounded()
+    }
+
     /// Up to `days` days ending on `day`, starting no earlier than the first counted event.
     static func trend(ending day: Date, events: [LaborEvent], now: Date, days: Int = 7, calendar: Calendar = .current) -> [Day] {
         let end = calendar.startOfDay(for: day)
@@ -157,15 +169,17 @@ struct DaySummaryBox: View {
     private func details(_ summary: DaySummary, _ trend: [DaySummary.Day]) -> some View {
         let before = trend.dropLast().last?.summary
         let prior = isToday ? "yesterday" : "day before"
+        let estimate: (SummaryMetric) -> Double? = { isToday ? DaySummary.estimate($0, trend: trend, events: events, now: now, calendar: calendar) : nil }
         Divider()
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-            tile(.feeds, summary, trend, note: summary.breastFeeds + summary.bottleFeeds > 0 ? "🤱 \(summary.breastFeeds) · 🍼 \(summary.bottleFeeds)" : before.map { "\(prior) \($0.feeds)" })
-            tile(.pees, summary, trend, note: before.map { "\(prior) \($0.pees)" })
-            tile(.poops, summary, trend, note: before.map { "\(prior) \($0.poops)" })
-            tile(.rest, summary, trend, note: summary.longestRest > 0 ? "longest \(LaborAnalysis.span(summary.longestRest))" : nil)
+            tile(.feeds, summary, trend, estimate(.feeds), note: summary.breastFeeds + summary.bottleFeeds > 0 ? "🤱 \(summary.breastFeeds) · 🍼 \(summary.bottleFeeds)" : before.map { "\(prior) \($0.feeds)" })
+            tile(.pees, summary, trend, estimate(.pees), note: before.map { "\(prior) \($0.pees)" })
+            tile(.poops, summary, trend, estimate(.poops), note: before.map { "\(prior) \($0.poops)" })
+            tile(.rest, summary, trend, estimate(.rest), note: summary.longestRest > 0 ? "longest \(LaborAnalysis.span(summary.longestRest))" : nil)
         }
         if let picked {
             let metric = picked == .feeds && showMl ? SummaryMetric.bottle : picked
+            let guess = estimate(metric)
             if picked == .feeds, trend.contains(where: { $0.summary.bottleMl > 0 }) {
                 Picker("Show", selection: $showMl) {
                     Text("Count").tag(false)
@@ -173,15 +187,15 @@ struct DaySummaryBox: View {
                 }
                 .pickerStyle(.segmented)
             }
-            TrendChart(metric: metric, trend: trend, partial: isToday)
-            caption(metric, trend)
+            TrendChart(metric: metric, trend: trend, estimate: guess)
+            caption(metric, trend, guess)
         } else if trend.count > 1 {
-            Text("Lines show the last \(trend.count) days. Tap one for a closer look.")
+            Text(isToday ? "Lines show the last \(trend.count) days. Dotted is where today is heading." : "Lines show the last \(trend.count) days. Tap one for a closer look.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
 
-    private func tile(_ metric: SummaryMetric, _ summary: DaySummary, _ trend: [DaySummary.Day], note: String?) -> some View {
+    private func tile(_ metric: SummaryMetric, _ summary: DaySummary, _ trend: [DaySummary.Day], _ estimate: Double?, note: String?) -> some View {
         Button {
             withAnimation(.snappy) { picked = picked == metric ? nil : metric }
         } label: {
@@ -189,7 +203,7 @@ struct DaySummaryBox: View {
                 HStack(alignment: .top) {
                     Text(metric.title).font(.caption).foregroundStyle(.secondary)
                     Spacer(minLength: 4)
-                    if trend.count > 1 { Sparkline(metric: metric, trend: trend).frame(width: 54, height: 22) }
+                    if trend.count > 1 { Sparkline(metric: metric, trend: trend, estimate: estimate).frame(width: 54, height: 22) }
                 }
                 Text(metric.text(summary)).font(.title3.weight(.bold))
                 Text(note ?? " ").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
@@ -207,10 +221,12 @@ struct DaySummaryBox: View {
         .accessibilityHint("Shows the trend")
     }
 
-    private func caption(_ metric: SummaryMetric, _ trend: [DaySummary.Day]) -> some View {
+    private func caption(_ metric: SummaryMetric, _ trend: [DaySummary.Day], _ estimate: Double?) -> some View {
         let full = isToday ? trend.dropLast() : trend[...]
         let average = full.isEmpty ? nil : full.map { metric.value($0.summary) }.reduce(0, +) / Double(full.count)
-        let parts = [average.map { "Avg \(metric.text(average: $0)) a day" }, full.last.map { "\(isToday ? "Yesterday" : "Last") \(metric.text($0.summary))" }]
+        let parts: [String?] = isToday
+            ? [trend.last.map { "\(metric.text($0.summary)) so far" }, estimate.map { "heading for ~\(metric.text(average: $0))" }, full.last.map { "yesterday \(metric.text($0.summary))" }]
+            : [average.map { "Avg \(metric.text(average: $0)) a day" }, full.dropLast().last.map { "day before \(metric.text($0.summary))" }]
         return Text(parts.compactMap { $0 }.joined(separator: " · "))
             .font(.caption).foregroundStyle(.secondary)
     }
@@ -229,12 +245,24 @@ struct DaySummaryBox: View {
 private struct Sparkline: View {
     let metric: SummaryMetric
     let trend: [DaySummary.Day]
+    let estimate: Double?
 
     var body: some View {
-        Chart(trend) { point in
-            LineMark(x: .value("Day", point.day), y: .value(metric.title, metric.value(point.summary)))
-                .interpolationMethod(.monotone)
-                .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
+        let done = estimate == nil ? trend : Array(trend.dropLast())
+        Chart {
+            ForEach(done) { point in
+                LineMark(x: .value("Day", point.day), y: .value(metric.title, metric.value(point.summary)), series: .value("Part", "done"))
+                    .interpolationMethod(.monotone)
+                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
+            }
+            if let estimate, let last = done.last, let today = trend.last {
+                LineMark(x: .value("Day", last.day), y: .value(metric.title, metric.value(last.summary)), series: .value("Part", "today"))
+                    .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [2, 3]))
+                LineMark(x: .value("Day", today.day), y: .value(metric.title, estimate), series: .value("Part", "today"))
+                    .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [2, 3]))
+                PointMark(x: .value("Day", today.day), y: .value(metric.title, estimate))
+                    .symbol { Circle().strokeBorder(metric.color, lineWidth: 1.5).frame(width: 6, height: 6) }
+            }
         }
         .foregroundStyle(metric.color)
         .chartXAxis(.hidden).chartYAxis(.hidden)
@@ -245,29 +273,35 @@ private struct Sparkline: View {
 private struct TrendChart: View {
     let metric: SummaryMetric
     let trend: [DaySummary.Day]
-    let partial: Bool
+    let estimate: Double?
 
     var body: some View {
-        let todayLine = partial ? Array(trend.suffix(2)) : []
+        let done = estimate == nil ? trend : Array(trend.dropLast())
+        let today = estimate == nil ? nil : trend.last
         Chart {
-            ForEach(partial ? Array(trend.dropLast()) : trend) { point in
+            if let today {
+                BarMark(x: .value("Day", today.day, unit: .day), y: .value(metric.title, metric.value(today.summary)), width: 8)
+                    .clipShape(Capsule())
+                    .opacity(0.3)
+                    .annotation(position: .leading, alignment: .bottom, spacing: 4) {
+                        Text("\(metric.text(today.summary)) so far").font(.caption2).foregroundStyle(.secondary)
+                    }
+            }
+            ForEach(done) { point in
                 LineMark(x: .value("Day", point.day, unit: .day), y: .value(metric.title, metric.value(point.summary)), series: .value("Part", "done"))
                     .lineStyle(StrokeStyle(lineWidth: 2))
-            }
-            if todayLine.count == 2 {
-                ForEach(todayLine) { point in
-                    LineMark(x: .value("Day", point.day, unit: .day), y: .value(metric.title, metric.value(point.summary)), series: .value("Part", "today"))
-                        .lineStyle(StrokeStyle(lineWidth: 2, dash: [3, 3]))
-                }
-            }
-            ForEach(trend) { point in
                 PointMark(x: .value("Day", point.day, unit: .day), y: .value(metric.title, metric.value(point.summary)))
-                    .symbol {
-                        if partial, point.id == trend.last?.id {
-                            Circle().strokeBorder(metric.color, lineWidth: 2).frame(width: 8, height: 8)
-                        } else {
-                            Circle().fill(metric.color).frame(width: 7, height: 7)
-                        }
+                    .symbol { Circle().fill(metric.color).frame(width: 7, height: 7) }
+            }
+            if let estimate, let today, let last = done.last {
+                LineMark(x: .value("Day", last.day, unit: .day), y: .value(metric.title, metric.value(last.summary)), series: .value("Part", "today"))
+                    .lineStyle(StrokeStyle(lineWidth: 2, dash: [2, 3]))
+                LineMark(x: .value("Day", today.day, unit: .day), y: .value(metric.title, estimate), series: .value("Part", "today"))
+                    .lineStyle(StrokeStyle(lineWidth: 2, dash: [2, 3]))
+                PointMark(x: .value("Day", today.day, unit: .day), y: .value(metric.title, estimate))
+                    .symbol { Circle().strokeBorder(metric.color, lineWidth: 2).frame(width: 9, height: 9) }
+                    .annotation(position: .leading, spacing: 4) {
+                        Text("~\(metric.text(average: estimate))").font(.caption2.weight(.semibold))
                     }
             }
         }
@@ -288,6 +322,8 @@ private struct TrendChart: View {
         .frame(height: 140)
         .accessibilityElement()
         .accessibilityLabel("\(metric.title) per day")
-        .accessibilityValue(trend.map { "\($0.day.formatted(.dateTime.month(.abbreviated).day())): \(metric.text($0.summary))" }.joined(separator: ", "))
+        .accessibilityValue((done.map { "\($0.day.formatted(.dateTime.month(.abbreviated).day())): \(metric.text($0.summary))" }
+            + [today.map { "today so far \(metric.text($0.summary))" }, estimate.map { "heading for about \(metric.text(average: $0))" }].compactMap { $0 })
+            .joined(separator: ", "))
     }
 }
