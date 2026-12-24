@@ -1,0 +1,55 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><script src=c.js></script><style>
+.qt0,.qt1{position:relative;z-index:2}.qt0{font-size:14px;font-weight:700;margin:0 0 2px}.qt1{font-size:11.5px;color:var(--mut);margin-bottom:10px;min-height:30px}
+.qdim{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.qsh{position:absolute;left:0;right:0;bottom:0;top:120px;background:#1c1c24;border-radius:22px 22px 0 0;padding:26px 22px 0}
+.qgrab{width:36px;height:5px;border-radius:3px;background:#4b5563;margin:-16px auto 16px}
+.qic{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 12px;background:rgba(52,211,153,.16)}
+.qh{font-size:22px;font-weight:800;text-align:center;line-height:1.2;margin-bottom:6px}
+.qsub{font-size:13.5px;color:var(--mut);text-align:center;margin-bottom:18px;line-height:1.4}
+.qli{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px;font-size:13.5px;line-height:1.35}
+.qli .qe{width:30px;height:30px;border-radius:9px;flex:none;display:flex;align-items:center;justify-content:center;font-size:16px}
+.qli b{display:block;font-size:14px;margin-bottom:1px}.qli span{color:var(--mut)}
+.qsec{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:16px 0 8px}
+.qbtn{position:absolute;left:22px;right:22px;bottom:34px;height:50px;border-radius:14px;background:#3b82f6;color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center}
+.qlink{position:absolute;left:0;right:0;bottom:92px;text-align:center;font-size:13px;color:#60a5fa}
+.qcard{background:#26262f;border-radius:14px;padding:4px 14px}
+.qrow{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:13.5px}.qrow:last-child{border:0}
+.qrow .qe{width:26px;text-align:center;font-size:16px}.qrow div{flex:1}.qrow small{display:block;color:var(--mut);font-size:11.5px;margin-top:1px}
+.qsw{width:44px;height:26px;border-radius:13px;background:#34c759;position:relative;flex:none}.qsw:after{content:'';position:absolute;right:2px;top:2px;width:22px;height:22px;border-radius:50%;background:#fff}
+.qtag{font-size:11px;color:var(--mut);flex:none}
+.qcols{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qcol{background:#26262f;border-radius:14px;padding:12px;font-size:12.5px;line-height:1.5}.qcol h4{margin:0 0 6px;font-size:13px}
+.qbg{position:absolute;inset:0;padding:58px 20px;opacity:.35;font-size:13px}
+</style></head><body><div class="ph dark" id=a></div><div class="ph dark" id=b></div><div class="ph dark" id=c></div><div class="ph dark" id=d></div><script>
+const BG='<div class=qdim></div>';
+function P(id,t,s,sheet){document.getElementById(id).innerHTML='<div style="position:absolute;inset:0">'+BG+'<div class=qsh><div class=qgrab></div>'+sheet+'</div></div><div class=qt0>'+t+'</div><div class=qt1>'+s+'</div>';}
+const li=(e,bg,b,t)=>'<div class=qli><div class=qe style="background:'+bg+'">'+e+'</div><div><b>'+b+'</b><span>'+t+'</span></div></div>';
+
+P('a','A · Three promises','Short and calm. One screen, one button. Details live in Settings → Privacy.',
+'<div class=qic>🔒</div><div class=qh>Your data stays<br>on this iPhone</div><div class=qsub>Every Time works offline. No account, no ads, no tracking.</div>'
++li('📱','rgba(59,130,246,.2)','Kept on your device','Everything you add is stored here, not on our servers. We don\'t have any.')
++li('☁️','rgba(139,92,246,.2)','Your own iCloud, if you want','Backup to your iCloud Drive, and sharing the baby page with one other person.')
++li('🌐','rgba(234,179,8,.2)','A few public lookups','Weather history and On This Day fetch public facts. Nothing about you is sent.')
++'<div class=qlink>Privacy details</div><div class=qbtn>Got it</div>');
+
+P('b','B · Decide iCloud now','Same promise, plus the one switch that sends anything: iCloud backup, set right here.',
+'<div class=qic>🔒</div><div class=qh>Private by design</div><div class=qsub>Works offline. No account, no ads, no tracking. Your data lives on this iPhone.</div>'
++'<div class=qsec>Only with your iCloud</div><div class=qcard>'
++'<div class=qrow><span class=qe>☁️</span><div>Back up to iCloud Drive<small>A copy in your own iCloud. Brings data back after a reinstall.</small></div><span class=qsw></span></div>'
++'<div class=qrow><span class=qe>👶</span><div>Share the baby page<small>Later, from the Baby tab. Goes through iCloud, only to who you invite.</small></div><span class=qtag>Off</span></div></div>'
++'<div class=qsec>Public lookups</div><div style="font-size:12.5px;color:var(--mut);line-height:1.45">Weather history sends a city name; On This Day sends a date. Nothing else.</div>'
++'<div class=qbtn>Start</div>');
+
+P('c','C · Stays vs. goes online','Two columns make the line clear. Good for the skeptical reader.',
+'<div class=qic>🔒</div><div class=qh>What leaves your iPhone</div><div class=qsub>Almost nothing. Here\'s the full list.</div>'
++'<div class=qcols><div class=qcol><h4>📱 Stays here</h4>Events, timers, countdowns<br>Sleep and naps<br>Baby and labor log<br>Boards, notes, settings<br>Health data you allow</div>'
++'<div class=qcol><h4>🌐 Goes online</h4><b>Your iCloud:</b> backup copy, baby page you share<br><br><b>Public:</b> city for weather history, date for On This Day</div></div>'
++'<div style="margin-top:14px;font-size:12.5px;color:var(--mut);text-align:center">No account. No ads. No analytics. No servers of ours.</div>'
++'<div class=qbtn>Continue</div>');
+
+P('d','D · One line + more','Smallest. A single promise; tap to see what goes online.',
+'<div style="height:60px"></div><div class=qic style="width:72px;height:72px;font-size:36px">🔒</div><div class=qh>Offline. Private.<br>Yours.</div>'
++'<div class=qsub>Everything stays on this iPhone. No account, no ads, no tracking.</div>'
++'<div class=qcard><div class=qrow><span class=qe>☁️</span><div>iCloud backup and baby sharing<small>Only to your iCloud and the people you invite</small></div><span class=qtag>›</span></div>'
++'<div class=qrow><span class=qe>🌐</span><div>Weather and On This Day<small>Public facts. Nothing about you</small></div><span class=qtag>›</span></div></div>'
++'<div class=qbtn>Got it</div>');
+</script></body></html>

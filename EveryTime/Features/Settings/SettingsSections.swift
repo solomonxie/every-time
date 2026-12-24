@@ -9,6 +9,7 @@ struct SettingsSections: View {
     @State private var pendingImport: BackupSnapshot?
     @State private var importError: String?
     @State private var message: String?
+    @State private var showingPrivacy = false
 
     private static let cloudPath = "Files → iCloud Drive → Every Time"
     fileprivate static let localPath = "Files → On My iPhone → Every Time"
@@ -63,6 +64,21 @@ struct SettingsSections: View {
             if let message { Text(message) }
         }
         .listRowBackground(Theme.cardFill)
+
+        Section {
+            Button { showingPrivacy = true } label: {
+                Label("Privacy", systemImage: "lock")
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            }
+            Link(destination: PrivacyNote.sourceURL) {
+                Label("Source code", systemImage: "chevron.left.forwardslash.chevron.right")
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            }
+        } footer: {
+            Text("Every Time is open source.")
+        }
+        .listRowBackground(Theme.cardFill)
+        .sheet(isPresented: $showingPrivacy) { PrivacyNote() }
     }
 
     /// File sheets, confirmation and alert; attached to a row because sections have no single view to hang them on.

@@ -26,6 +26,7 @@ struct EveryTimeApp: App {
                     .environment(timers)
                     .timerAlarms(timers)
                     .joinInvitations()
+                    .privacyNoteOnFirstLaunch()
                     .defaultAppStorage(AppData.defaults)
                     .id(demoOn)
                     .task { await FirstRunRestore.runIfNeeded() }
