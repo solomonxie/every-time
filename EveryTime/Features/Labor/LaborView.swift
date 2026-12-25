@@ -23,6 +23,8 @@ struct LaborView: View {
     /// A stage tapped to read about; recorded only on "We're here now".
     @State private var previewing: LaborStage?
     @State private var tab: CareTab?
+    /// A Baby tab picked by hand; nil follows the baby's age.
+    @State private var pickedStage: BabyStage?
     @State private var showsAlarms = false
     @State private var editingCare: (event: LaborEvent, isNew: Bool)?
     @State private var editingNote: (event: LaborEvent, isNew: Bool)?
@@ -45,15 +47,17 @@ struct LaborView: View {
             let analysis = LaborAnalysis(profile: profile, now: context.date)
             let birth = analysis.birth
             let shown = tab ?? (birth == nil ? .labor : .baby)
+            let stages = birth.map { BabyStage.reached(birth: $0.time, now: context.date) } ?? []
+            let stage = pickedStage.flatMap { stages.contains($0) ? $0 : nil } ?? stages.last ?? .newborn
             List {
-                tabPicker(shown, born: birth != nil).laborRow()
+                tabPicker(shown, stage: stage, stages: stages).laborRow()
                 if shown == .labor || shown == .all || birth == nil { alarmsRow(context.date).laborRow() }
                 if shown == .baby, let birth {
                     CarePage(tab: .baby, birth: birth.time, now: context.date, events: events, log: logCare,
                              edit: openCare, add: { editingCare = (newCare($0), true) },
                              addNote: { newNote("baby") }, delete: { delete([$0]) },
                              alarms: CareAlarm.upcoming(profile: profile, now: context.date), marks: marks,
-                             alarmSummary: alarmSummary(context.date), openAlarms: { showsAlarms = true })
+                             alarmSummary: alarmSummary(context.date), openAlarms: { showsAlarms = true }, babyStage: stage)
                 } else if shown == .mom, let birth {
                     CarePage(tab: .mom, birth: birth.time, now: context.date, events: events, log: logCare,
                              edit: openCare, add: { editingCare = (newCare($0), true) },
@@ -62,7 +66,7 @@ struct LaborView: View {
                              alarmSummary: alarmSummary(context.date), openAlarms: { showsAlarms = true })
                 } else if shown == .all {
                     AllEventsPage(contractions: contractions, events: events, editContraction: { editing = $0 }, editEvent: openEvent,
-                                  editCare: openCare, delete: { delete([$0]) }, addKind: addPreset, addNote: { newNote(nil) }, marks: marks)
+                                  editCare: openCare, delete: { delete([$0]) }, addKind: addPreset, addNote: { newNote(nil) }, marks: marks, birth: birth?.time)
                 } else if shown == .labor {
                     laborContent(analysis, context.date, marks: marks)
                 } else {
@@ -70,6 +74,8 @@ struct LaborView: View {
                 }
             }
             .toolbar { toolbar(analysis) }
+            // Birth and each new stage open their own tab.
+            .onChange(of: stages.last) { tab = nil; pickedStage = nil }
             .sheet(isPresented: $showsDetails) { LaborDetails(analysis: analysis) }
             // Keep the screen on only while a labor is being timed.
             .onChange(of: analysis.episode.isEmpty, initial: true) { _, idle in UIApplication.shared.isIdleTimerDisabled = !idle }
@@ -85,7 +91,8 @@ struct LaborView: View {
         .overlay(alignment: .bottom) { toastView }
         .sheet(item: Binding(get: { editingCare.map { CareEdit(event: $0.event, isNew: $0.isNew) } }, set: { if $0 == nil { editingCare = nil } })) { item in
             CareEditor(event: item.event, isNew: item.isNew, save: saveCare, delete: { delete([item.event.id]) }, author: joinMarks?.author(of: item.event.id),
-                       birth: LaborAnalysis(profile: profile, now: .now).birth?.time)
+                       birth: LaborAnalysis(profile: profile, now: .now).birth?.time,
+                       activityNames: LaborEvent.activityNames(in: events))
         }
         .sheet(item: Binding(get: { editingNote.map { CareEdit(event: $0.event, isNew: $0.isNew) } }, set: { if $0 == nil { editingNote = nil } })) { item in
             NoteEditor(event: item.event, isNew: item.isNew, save: saveCare, delete: { delete([item.event.id]) }, author: joinMarks?.author(of: item.event.id))
@@ -168,23 +175,49 @@ struct LaborView: View {
         var id: UUID { event.id }
     }
 
-    private func tabPicker(_ shown: CareTab, born: Bool) -> some View {
-        let tabs: [(CareTab, String)] = [(.labor, "Labor"), (.baby, born ? "Baby" : "🔒 Baby"), (.mom, born ? "Mom" : "🔒 Mom"), (.all, "All")]
-        return HStack(spacing: 0) {
-            ForEach(tabs, id: \.0) { item in
-                Button { withAnimation(.snappy) { tab = item.0 } } label: {
-                    Text(item.1)
+    private struct TabItem: Identifiable {
+        let tab: CareTab
+        let title: String
+        var stage: BabyStage?
+        var id: String { title }
+    }
+
+    @ViewBuilder
+    private func tabPicker(_ shown: CareTab, stage: BabyStage, stages: [BabyStage]) -> some View {
+        let baby = stages.isEmpty ? [TabItem(tab: .baby, title: "🔒 Baby")] : stages.map { TabItem(tab: .baby, title: $0.title, stage: $0) }
+        let tabs = [TabItem(tab: .labor, title: "Labor")] + baby + [TabItem(tab: .mom, title: stages.isEmpty ? "🔒 Mom" : "Mom"), TabItem(tab: .all, title: "All")]
+        let selected = tabs.first { $0.tab == shown && ($0.stage == nil || $0.stage == stage) }?.id
+        if tabs.count > 5 {
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) { tabRow(tabs, selected).fixedSize() }
+                    .scrollIndicators(.hidden)
+                    .onChange(of: selected, initial: true) { _, id in proxy.scrollTo(id, anchor: .center) }
+            }
+        } else {
+            tabRow(tabs, selected)
+        }
+    }
+
+    private func tabRow(_ tabs: [TabItem], _ selected: String?) -> some View {
+        HStack(spacing: 0) {
+            ForEach(tabs) { item in
+                Button { withAnimation(.snappy) { tab = item.tab; pickedStage = item.stage } } label: {
+                    Text(item.title)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(shown == item.0 ? Color.primary : Color.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .foregroundStyle(selected == item.id ? Color.primary : Color.secondary)
+                        .padding(.horizontal, tabs.count > 5 ? 12 : 0)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
                         .overlay(alignment: .bottom) {
-                            if shown == item.0 { Capsule().fill(Color.accentColor).frame(height: 3).padding(.horizontal, 10) }
+                            if selected == item.id { Capsule().fill(Color.accentColor).frame(height: 3).padding(.horizontal, 10) }
                         }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityAddTraits(shown == item.0 ? .isSelected : [])
+                .accessibilityAddTraits(selected == item.id ? .isSelected : [])
+                .id(item.id)
             }
         }
         .overlay(alignment: .bottom) { Divider() }
@@ -199,9 +232,11 @@ struct LaborView: View {
     }
 
     /// A new feed starts like the last one, on the other breast.
-    private func newCare(_ kind: LaborEvent.Kind) -> LaborEvent {
-        var event = LaborEvent(kind: kind, time: .now)
-        guard kind == .fed, let last = events.filter({ $0.kind == .fed && $0.feed != nil }).max(by: { $0.time < $1.time }) else { return event }
+    private func newCare(_ type: CareType) -> LaborEvent {
+        var event = LaborEvent(kind: type.kind, time: .now)
+        if let name = type.name { event.text = name }
+        if type == .meal { event.feed = .solids; return event }
+        guard type.kind == .fed, let last = events.filter({ $0.kind == .fed && $0.feed != nil }).max(by: { $0.time < $1.time }) else { return event }
         event.feed = last.feed
         if last.feed == .breast { event.text = ["Left": "Right", "Right": "Left"][last.text ?? ""] }
         return event

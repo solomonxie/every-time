@@ -19,7 +19,8 @@ struct LaborLogTests {
         var pain = LaborEvent(kind: .pain, time: at(16, 8)); pain.level = 4
         var mood = LaborEvent(kind: .mood, time: at(16, 9)); mood.level = 4
         var meds = LaborEvent(kind: .meds, time: at(16, 10)); meds.text = "Tylenol"
-        p.events = [waters, stage, breast, bottle, diaper, note, pain, mood, meds]
+        var swim = LaborEvent(kind: .activity, time: at(16, 11)); swim.text = "Swimming · level 1"; swim.level = 95; swim.note = "Loved it"
+        p.events = [waters, stage, breast, bottle, diaper, note, pain, mood, meds, swim]
         var c = Contraction(start: at(14, 22), end: at(14, 22).addingTimeInterval(65)); c.strength = .strong
         p.contractions = [c]
         return p

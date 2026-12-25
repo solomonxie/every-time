@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><style>
+.qt0{font-size:14px;font-weight:700;margin:0 0 2px}.qt1{font-size:11.5px;color:var(--mut);height:46px;line-height:1.3}
+.qtabs{display:flex;border-bottom:1px solid var(--bd);margin-bottom:12px;overflow:hidden;white-space:nowrap}.qtabs span{flex:1;text-align:center;font-size:14.5px;color:var(--mut);padding:8px 0 9px;border-bottom:3px solid transparent}.qtabs .on{color:var(--fg);font-weight:700;border-color:#3b82f6}
+.qtabs.scr{margin-right:-20px}.qtabs.scr span{flex:none;padding-left:11px;padding-right:11px}
+.qpl{display:inline-flex;gap:6px;align-items:center;padding:7px 13px;border-radius:99px;font-size:13.5px;font-weight:600;background:var(--fg);color:var(--bg)}.qpl.b{background:rgba(59,130,246,.18);color:#60a5fa}
+.qst{display:flex;gap:7px;margin-bottom:12px}.qst span{flex:1;text-align:center;padding:8px 0;border-radius:99px;background:var(--card);font-size:13px}.qst .on{background:#3b82f6;color:#fff;font-weight:600}
+.qti{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:12px 0 10px}.qti div{border-radius:20px;color:#fff;text-align:center;padding:12px 0;font-size:14px;font-weight:600}.qti i{display:block;font-style:normal;font-size:25px}.qti small{display:block;font-weight:400;font-size:11px;opacity:.85}
+.qhn{font-size:12.5px;color:var(--mut);margin-bottom:12px;line-height:1.35}
+.qh{font-size:12px;letter-spacing:.06em;color:var(--mut);margin:4px 0 6px;display:flex;justify-content:space-between}.qh b{color:#60a5fa;font-weight:500;letter-spacing:0;font-size:14px}
+.qr{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--bd);font-size:14px;font-weight:500}.qr time{width:62px;color:var(--mut);font-size:12.5px;font-weight:400}.qr span{width:28px;text-align:center;font-size:20px}
+.qmn{position:absolute;left:20px;top:192px;width:270px;background:#262b38;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.65);overflow:hidden;z-index:2}.qmn div{padding:11px 15px;font-size:14.5px;border-top:1px solid rgba(255,255,255,.08);display:flex;justify-content:space-between}.qmn div:first-child{border:0}.qmn small{color:var(--mut);font-size:12px}
+.qsh{position:absolute;left:0;right:0;bottom:0;top:350px;background:#1c1c24;border-radius:26px 26px 0 0;padding:16px 18px}.qnv{display:flex;justify-content:space-between;font-size:15px;margin-bottom:14px}.qnv i{font-style:normal;color:#60a5fa;font-weight:600}
+.qc{background:#282832;border-radius:14px;padding:0 14px}.qf{display:flex;gap:12px;align-items:center;min-height:45px;border-top:1px solid rgba(255,255,255,.07);font-size:14.5px}.qf:first-child{border:0}.qf b{flex:1;font-weight:500}.qf small{color:var(--mut)}
+.qsw{width:40px;height:24px;border-radius:12px;background:#34c759;position:relative}.qsw:after{content:'';position:absolute;right:2px;top:2px;width:20px;height:20px;border-radius:50%;background:#fff}.qsw.off{background:#4b4b58}.qsw.off:after{right:18px}
+</style></head><body><script>(()=>{
+const tabs=(l,on,c='')=>`<div class="qtabs ${c}">${l.map(x=>`<span class=${x==on?'on':''}>${x}</span>`).join('')}</div>`;
+const tile=(i,t,s,c)=>`<div style="background:${c}"><i>${i}</i>${t}<small>${s}</small></div>`;
+const tiles='<div class=qti>'+tile('🥣','Meal','2 h ago','#2563eb')+tile('🚽','Potty','1 h ago','#d97706')+tile('😴','Sleep','4 h ago','#4f46e5')+'</div>';
+const hint='<div class=qhn>15-month check-up in 3 weeks · 3 meals, 2 snacks</div>';
+const r=(t,i,x)=>`<div class=qr><time>${t}</time><span>${i}</span>${x}</div>`;
+const hist='<div class=qh><span>HISTORY</span><b>⊕ Add</b></div>'+r('12:10 PM','🥣','Lunch')+r('10:30 AM','🏊','Swimming · 45 m')+r('9:15 AM','🚽','Potty · pee')+r('7:00 AM','🥣','Breakfast')+r('8:10 PM','😴','Sleep · 10 h 40 m');
+const P=(t,s,b)=>document.body.insertAdjacentHTML('beforeend',`<div class="ph dark"><div class=qt0>${t}</div><div class=qt1>${s}</div>${b}</div>`);
+const age=x=>`<span class=qpl>${x}</span> <span class="qpl b">⏰ Alarms</span>`;
+P('A · Baby tab grows up','Tabs stay the same. The age pill sets the stage; tiles, Add menu and hints follow it.',tabs(['Labor','Baby','Mom','All'],'Baby')+age('14 months · Toddler ⌄')+tiles+hint+hist);
+P('A · Tap the age pill','Moves on by itself with age. Pick a past stage to look back, or change it if you disagree.',tabs(['Labor','Baby','Mom','All'],'Baby')+age('14 months · Toddler ⌄')+'<div class=qmn><div>✓ Toddler<small>1–3 years · now</small></div><div>&nbsp;&nbsp;&nbsp;Infant<small>2–12 months</small></div><div>&nbsp;&nbsp;&nbsp;Newborn<small>0–2 months</small></div><div style="color:#60a5fa">Edit stages…</div></div>'+tiles+hint+hist);
+P('B · A tab per stage','Each stage is its own tab and new ones appear with age. Clear, but the row soon scrolls.',tabs(['Labor','Newborn','Infant','Toddler','Mom','All'],'Toddler','scr')+age('14 months')+tiles+hint+hist);
+P('C · Stages under Baby','Tabs stay; a second row inside Baby holds the stages. Easy to look back, costs a row.',tabs(['Labor','Baby','Mom','All'],'Baby')+'<div class=qst><span>Newborn</span><span>Infant</span><span class=on>Toddler</span></div>'+age('14 months')+tiles+hint+hist);
+P('D · Choose your own tabs','Show, hide, reorder and name tabs, such as Sports. Most flexible, but you set it up yourself.',tabs(['Toddler','Sports','All','✎'],'Toddler')+age('14 months')+tiles+'<div class=qsh><div class=qnv><i>Cancel</i><b>Edit tabs</b><i>Done</i></div><div class=qc>'+[['Toddler','',1],['Sports','your tab',1],['All','',1],['Labor','kept',0],['Newborn','kept',0],['Infant','kept',0],['Mom','kept',0]].map(([a,b,c])=>`<div class=qf><small>☰</small><b>${a}</b><small>${b}</small><span class="qsw ${c?'':'off'}"></span></div>`).join('')+'<div class=qf style="color:#60a5fa">＋ New tab</div></div></div>');
+})()</script></body></html>

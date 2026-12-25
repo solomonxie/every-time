@@ -11,6 +11,7 @@ struct AllEventsPage: View {
     let addKind: (LaborEvent.Kind) -> Void
     let addNote: () -> Void
     var marks: JoinMarks?
+    var birth: Date?
 
     private enum Item: Identifiable {
         case contraction(Contraction)
@@ -80,7 +81,7 @@ struct AllEventsPage: View {
             detail = nil
         case .event(let e):
             icon = e.kind.icon; tint = e.kind.isCare ? e.kind.tint : .indigo; badge = e.badge
-            title = e.title; detail = e.note
+            title = birth.map { BabyStage.at(e.time, birth: $0).title(of: e) } ?? e.title; detail = e.caption
         }
         return HStack(spacing: 12) {
             Text(LaborAnalysis.time(item.time)).font(.clock(15, weight: .regular)).foregroundStyle(.secondary).frame(width: 78, alignment: .leading)

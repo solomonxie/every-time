@@ -20,7 +20,7 @@ enum LaborLogCSV {
             (c.start, [c.strength?.title ?? "", "", c.length.map(LaborAnalysis.clock) ?? ""], "Labor", "contraction", c.id)
         }
         let events = profile.events.map { e in
-            (e.time, [details(e), e.note ?? "", ""], section(e), e.kind.rawValue, e.id)
+            (e.time, [details(e), e.note ?? "", e.kind == .activity ? e.level.map { "\($0):00" } ?? "" : ""], section(e), e.kind.rawValue, e.id)
         }
         let rows = (contractions + events).sorted { $0.0 < $1.0 }.map { time, fields, section, kind, id in
             [day(calendar).string(from: time), clock(calendar).string(from: time), section, kind, fields[0], fields[1], fields[2], id.uuidString]
@@ -77,6 +77,7 @@ enum LaborLogCSV {
                 var e = LaborEvent(id: id, kind: k, time: time)
                 apply(field("details"), to: &e)
                 e.note = field("note").isEmpty ? nil : field("note")
+                if k == .activity { e.level = seconds(field("length")).map { Int($0 / 60) }.flatMap { $0 > 0 ? $0 : nil } }
                 if k == .note { e.about = ["baby": "baby", "mom": "mom"][field("section").lowercased()] }
                 out.events.append(e)
             } else {

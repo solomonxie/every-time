@@ -26,7 +26,7 @@ struct Contraction: Identifiable, Codable, Hashable {
 struct LaborEvent: Identifiable, Codable, Hashable {
     enum Kind: String, Codable, CaseIterable {
         case waters, bleeding, show, lessMovement, rested, note, stage, pushing, moved, fed, wet, dirty
-        case diaper, meds, pain, mood, lochia, alarm
+        case diaper, meds, pain, mood, lochia, alarm, activity
 
         var title: String {
             switch self {
@@ -48,6 +48,7 @@ struct LaborEvent: Identifiable, Codable, Hashable {
             case .pain: "Pain"
             case .mood: "Mood"
             case .lochia: "Bleeding"
+            case .activity: "Activity"
             }
         }
 
@@ -71,6 +72,7 @@ struct LaborEvent: Identifiable, Codable, Hashable {
             case .pain: "bandage.fill"
             case .mood: "face.smiling"
             case .lochia: "drop.triangle.fill"
+            case .activity: "figure.play"
             }
         }
 
@@ -82,7 +84,7 @@ struct LaborEvent: Identifiable, Codable, Hashable {
 
         /// After-birth logs, kept out of the labor timeline.
         var isCare: Bool { isBaby || isMom || self == .alarm }
-        var isBaby: Bool { [.fed, .wet, .dirty, .diaper].contains(self) }
+        var isBaby: Bool { [.fed, .wet, .dirty, .diaper, .activity].contains(self) }
         var isMom: Bool { [.meds, .pain, .mood, .lochia].contains(self) }
     }
 
@@ -176,7 +178,7 @@ struct LaborEvent: Identifiable, Codable, Hashable {
     var fluid: Fluid?
     var text: String?
     var stage: LaborStage?
-    /// ml for a bottle, minutes at the breast, 0–10 pain, 1–5 mood.
+    /// ml for a bottle, minutes at the breast or of an activity, 0–10 pain, 1–5 mood.
     var level: Int?
     var diaper: Diaper?
     var pee: PeeAmount?
@@ -216,6 +218,7 @@ struct LaborEvent: Identifiable, Codable, Hashable {
             return [feed.title, amount?.nilIfEmpty, feed == .breast ? text : nil].compactMap { $0 }.joined(separator: " · ")
         case .pain: return level.map { "Pain · \($0) / 10" } ?? "Pain"
         case .mood: return level.map { "Mood · " + Self.moods[$0 - 1] } ?? "Mood"
+        case .activity: return [text ?? kind.title, level.map { LaborAnalysis.span(Double($0) * 60) }].compactMap { $0 }.joined(separator: " · ")
         case .alarm: return text.flatMap { $0.isEmpty ? nil : $0 } ?? kind.title
         case .meds, .lochia: return text.flatMap { $0.isEmpty ? nil : "\(kind.title) · \($0)" } ?? kind.title
         default: break
@@ -232,8 +235,8 @@ private extension String {
 }
 
 extension LaborEvent {
-    /// When the baby was free again: breastfeeding lasts its minutes.
-    var finish: Date { kind == .fed && feed == .breast ? time.addingTimeInterval(Double(level ?? 0) * 60) : time }
+    /// When it was over: breastfeeding and activities last their minutes.
+    var finish: Date { (kind == .fed && feed == .breast) || kind == .activity ? time.addingTimeInterval(Double(level ?? 0) * 60) : time }
 
     static let moods = ["Low", "Down", "Okay", "Good", "Great"]
 }

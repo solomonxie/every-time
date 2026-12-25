@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><style>
+.qt0{font-size:14px;font-weight:700;margin:0 0 2px}.qt1{font-size:11.5px;color:var(--mut);height:46px;line-height:1.3}
+.qtabs{display:flex;border-bottom:1px solid var(--bd);margin-bottom:12px;overflow:hidden;white-space:nowrap}.qtabs span{flex:1;text-align:center;font-size:14.5px;color:var(--mut);padding:8px 0 9px;border-bottom:3px solid transparent}.qtabs .on{color:var(--fg);font-weight:700;border-color:#3b82f6}
+.qtabs.scr{margin-right:-20px}.qtabs.scr span{flex:none;padding-left:11px;padding-right:11px}
+.qpl{display:inline-flex;gap:6px;align-items:center;padding:7px 13px;border-radius:99px;font-size:13.5px;font-weight:600;background:var(--fg);color:var(--bg)}.qpl.b{background:rgba(59,130,246,.18);color:#60a5fa}
+.qst{display:flex;gap:7px;margin-bottom:12px}.qst span{flex:1;text-align:center;padding:8px 0;border-radius:99px;background:var(--card);font-size:13px}.qst .on{background:#3b82f6;color:#fff;font-weight:600}
+.qti{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:12px 0 10px}.qti div{border-radius:20px;color:#fff;text-align:center;padding:12px 0;font-size:14px;font-weight:600}.qti i{display:block;font-style:normal;font-size:25px}.qti small{display:block;font-weight:400;font-size:11px;opacity:.85}
+.qhn{font-size:12.5px;color:var(--mut);margin-bottom:12px;line-height:1.35}
+.qh{font-size:12px;letter-spacing:.06em;color:var(--mut);margin:4px 0 6px;display:flex;justify-content:space-between}.qh b{color:#60a5fa;font-weight:500;letter-spacing:0;font-size:14px}
+.qr{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--bd);font-size:14px;font-weight:500}.qr time{width:62px;color:var(--mut);font-size:12.5px;font-weight:400}.qr span{width:28px;text-align:center;font-size:20px}
+.qmn{position:absolute;left:20px;top:192px;width:270px;background:#262b38;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.65);overflow:hidden;z-index:2}.qmn div{padding:11px 15px;font-size:14.5px;border-top:1px solid rgba(255,255,255,.08);display:flex;justify-content:space-between}.qmn div:first-child{border:0}.qmn small{color:var(--mut);font-size:12px}
+.qsh{position:absolute;left:0;right:0;bottom:0;top:350px;background:#1c1c24;border-radius:26px 26px 0 0;padding:16px 18px}.qnv{display:flex;justify-content:space-between;font-size:15px;margin-bottom:14px}.qnv i{font-style:normal;color:#60a5fa;font-weight:600}
+.qc{background:#282832;border-radius:14px;padding:0 14px}.qf{display:flex;gap:12px;align-items:center;min-height:45px;border-top:1px solid rgba(255,255,255,.07);font-size:14.5px}.qf:first-child{border:0}.qf b{flex:1;font-weight:500}.qf small{color:var(--mut)}
+.qsw{width:40px;height:24px;border-radius:12px;background:#34c759;position:relative}.qsw:after{content:'';position:absolute;right:2px;top:2px;width:20px;height:20px;border-radius:50%;background:#fff}.qsw.off{background:#4b4b58}.qsw.off:after{right:18px}
+
+.qti.two{grid-template-columns:1fr 1fr}.qti.two div{padding:11px 0}
+.qfl{display:flex;gap:7px;margin:0 -20px 8px 0;overflow:hidden}.qfl span{flex:none;padding:8px 13px;border-radius:99px;background:var(--card);font-size:13px}.qfl .on{background:#3b82f6;color:#fff;font-weight:600}
+.qnew{background:rgba(59,130,246,.16);border-radius:14px;padding:10px 13px;font-size:13px;line-height:1.35;margin-bottom:12px;display:flex;justify-content:space-between;gap:10px}.qnew span{color:var(--mut)}
+.qmn.qad{left:auto;right:20px;top:352px;width:220px}
+</style></head><body><script>(()=>{
+const tabs=(l,on,c='')=>`<div class="qtabs ${c}">${l.map(x=>`<span class=${x==on?'on':''}>${x}</span>`).join('')}</div>`;
+const tile=(i,t,s,c)=>`<div style="background:${c}"><i>${i}</i>${t}<small>${s}</small></div>`;
+const T={feed:s=>tile('🍼','Feed',s,'#2563eb'),dia:s=>tile('<img src="../../../../EveryTime/Assets.xcassets/Diaper.imageset/diaper.svg" style="height:27px;filter:invert(1)">','Diaper',s,'#ea8a0c'),sleep:s=>tile('😴','Sleep',s,'#4f46e5'),play:s=>tile('🧸','Play',s,'#0d9488'),meal:s=>tile('🥣','Meal',s,'#2563eb'),pot:s=>tile('🚽','Potty',s,'#ea8a0c')};
+const box=(...x)=>'<div class="qti two">'+x.join('')+'</div>';
+const r=(t,i,x)=>`<div class=qr><time>${t}</time><span>${i}</span>${x}</div>`;
+const head='<div class=qh><span>HISTORY</span><b>⊕ Add</b></div>';
+const fl=(...x)=>'<div class=qfl>'+x.map((n,i)=>`<span class=${i==0?'on':''}>${n}</span>`).join('')+'</div>';
+const age=x=>`<span class=qpl>${x}</span> <span class="qpl b">⏰ Alarms</span>`;
+const hn=x=>`<div class=qhn>${x}</div>`;
+const P=(t,s,b)=>document.body.insertAdjacentHTML('beforeend',`<div class="ph dark"><div class=qt0>${t}</div><div class=qt1>${s}</div>${b}</div>`);
+P('Newborn · 0–8 weeks (now)','Baby is renamed Newborn. Same two buttons as today. Later stages are not shown at all.',tabs(['Labor','Newborn','Mom','All'],'Newborn')+age('Day 11 · Week 2')+box(T.feed('1 h ago'),T.dia('40 m ago'))+hn('Back to birth weight by day 14')+head+fl('All','Feed','Diaper')+r('5:10 PM','🍼','Formula · 60 ml')+r('4:22 PM','💩','Poop · yellow')+r('3:05 PM','🤱','Breastfeeding · 15 min')+r('1:40 PM','🍼','Breast milk bottle · 30 ml'));
+P('Infant · from week 9','The tab appears and opens by itself, once, like Labor did at birth. Sleep and Play join the buttons.',tabs(['Labor','Newborn','Infant','Mom','All'],'Infant')+'<div class=qnew><div><b>Maya is 8 weeks old</b><br><span>Earlier days are under Newborn.</span></div><span>✕</span></div>'+age('8 weeks')+box(T.feed('2 h ago'),T.dia('1 h ago'),T.sleep('3 h ago'),T.play('5 h ago'))+head+fl('All','Feed','Diaper','Sleep','Play')+r('5:10 PM','🍼','Formula · 120 ml')+r('2:00 PM','😴','Sleep · 1 h 30 m')+r('12:05 PM','🧸','Play · 20 m'));
+P('Toddler · from 12 months','Meal replaces Feed, Potty replaces Diaper. The last stage: after this most logging stops.',tabs(['Labor','Newborn','Infant','Toddler','Mom','All'],'Toddler','scr')+age('14 months')+box(T.meal('2 h ago'),T.pot('1 h ago'),T.sleep('4 h ago'),T.play('3 h ago'))+head+fl('All','Meal','Potty','Sleep','Play','Swimming')+r('12:10 PM','🥣','Meal · Lunch')+r('10:30 AM','🏊','Swimming · 45 m')+r('9:15 AM','🚽','Potty · pee')+r('8:10 PM','😴','Sleep · 10 h 40 m'));
+P('Your names are types','Type "Swimming" once and it works like Feed or Diaper: in the Add menu, as a filter, same rows.',tabs(['Labor','Newborn','Infant','Mom','All'],'Infant')+age('5 months')+box(T.feed('2 h ago'),T.dia('1 h ago'),T.sleep('3 h ago'),T.play('5 h ago'))+head+'<div class="qmn qad" style="top:432px"><div>Feed<span>🍼</span></div><div>Diaper<span>◗</span></div><div>Sleep<span>😴</span></div><div>Play<span>🧸</span></div><div>Swimming<span>🏊</span></div><div>Activity<span>🏃</span></div><div>Note<span>📝</span></div></div>'+fl('All','Feed','Diaper','Sleep','Play','Swimming')+r('4:00 PM','🏊','Swimming · 45 m')+r('2:00 PM','😴','Sleep · 1 h 30 m')+r('12:05 PM','🧸','Play · 20 m')+r('11:00 AM','🍼','Formula · 120 ml'));
+})()</script></body></html>

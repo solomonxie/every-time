@@ -109,6 +109,7 @@ extension LaborEvent {
     /// Drawn instead of the tinted circle; a diaper with both or no details keeps the diaper icon.
     var badge: Badge? {
         if kind == .fed { return .emoji(feed == .breast ? "🤱" : feed == .solids ? "🥣" : "🍼") }
+        if kind == .activity { return text.flatMap(Self.emoji(forActivity:)).map(Badge.emoji) }
         guard kind == .diaper || kind == .wet || kind == .dirty else { return nil }
         switch (wets, dirties) {
         case (true, true): return nil

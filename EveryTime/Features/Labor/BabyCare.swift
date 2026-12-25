@@ -51,7 +51,7 @@ extension LaborEvent.Kind {
         case .diaper: .orange
         case .lochia, .pain: .red
         case .meds: .orange
-        case .mood: .teal
+        case .mood, .activity: .teal
         default: .gray
         }
     }
@@ -67,26 +67,45 @@ struct CarePage: View {
     let events: [LaborEvent]
     let log: (LaborEvent.Kind) -> Void
     let edit: (LaborEvent) -> Void
-    let add: (LaborEvent.Kind) -> Void
+    let add: (CareType) -> Void
     let addNote: () -> Void
     let delete: (UUID) -> Void
     var alarms: [CareAlarmKind: Date] = [:]
     var marks: JoinMarks?
     var alarmSummary: (count: Int, next: Date?) = (0, nil)
     var openAlarms: () -> Void = {}
+    /// The Baby tab shown; Mom ignores it.
+    var babyStage: BabyStage = .newborn
 
-    @State private var filter: LaborEvent.Kind?
+    @State private var picked: CareType?
+    @AppStorage("care.stageNote") private var closedNote = ""
 
     private var stage: PostpartumStage { PostpartumStage(birth: birth, now: now) }
-    private var kinds: [LaborEvent.Kind] { tab == .baby ? [.fed, .diaper] : stage.momKinds }
+    private var types: [CareType] { tab == .baby ? babyStage.types : stage.momKinds.map(CareType.init) }
     private var mine: [LaborEvent] {
-        events.filter { $0.isShown(in: tab) }.sorted { $0.time > $1.time }
+        events.filter { $0.isShown(in: tab) && (tab != .baby || BabyStage.at($0.time, birth: birth, calendar: calendar) == babyStage) }
+            .sorted { $0.time > $1.time }
+    }
+    /// An earlier stage is for reading: new entries belong to today's tab.
+    private var isPast: Bool { tab == .baby && babyStage != BabyStage.at(now, birth: birth, calendar: calendar) }
+    private var ageText: String {
+        if isPast, let next = BabyStage(rawValue: babyStage.rawValue + 1) {
+            let last = next.start(birth: birth, calendar: calendar).addingTimeInterval(-1)
+            return (babyStage.start(birth: birth, calendar: calendar)..<last).formatted(.interval.month(.abbreviated).day())
+        }
+        return tab == .baby && babyStage != .newborn ? BabyStage.age(birth: birth, now: now, calendar: calendar) : stage.chip
+    }
+    private var noteKey: String { "\(Int(birth.timeIntervalSince1970)).\(babyStage.rawValue)" }
+    private var showsNote: Bool {
+        tab == .baby && babyStage != .newborn && !isPast && closedNote != noteKey
+            && now.timeIntervalSince(babyStage.start(birth: birth, calendar: calendar)) < 7 * 86400
     }
 
     var body: some View {
         Group {
+            if showsNote { stageNote }
             HStack(spacing: 8) {
-                Text(stage.chip)
+                Text(ageText)
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 12).padding(.vertical, 6)
                     .background(Color.primary, in: Capsule())
@@ -103,10 +122,8 @@ struct CarePage: View {
                 .buttonStyle(.plain)
                 Spacer(minLength: 0)
             }
-            HStack(spacing: 10) {
-                ForEach(kinds, id: \.self) { tile($0) }
-            }
-            if let hint = tab == .baby ? stage.babyHint : stage.momHint {
+            if !isPast { tiles }
+            if !isPast, let hint = tab == .baby ? stage.babyHint : stage.momHint {
                 Text("\(hint.title) · \(hint.detail)")
                     .font(.footnote).foregroundStyle(.secondary)
             }
@@ -116,7 +133,8 @@ struct CarePage: View {
         historyHeader.laborRow()
         filterChips.laborRow()
         if let chip = marks?.chip(for: mine.map(\.id)) { chip.laborRow() }
-        let shown = mine.filter { filter == nil || $0.kind == filter || (filter == .wet && $0.kind == .diaper) }
+        let filter = filter
+        let shown = mine.filter { filter?.matches($0) ?? true }
         if shown.isEmpty {
             Text("Nothing logged yet").font(.subheadline).foregroundStyle(.secondary).laborRow()
         }
@@ -168,27 +186,57 @@ struct CarePage: View {
         return out
     }
 
-    private func tap(_ kind: LaborEvent.Kind) {
-        if tab == .baby { add(kind) }
-        else { log(kind) }
+    private func tap(_ type: CareType) {
+        if tab == .baby { add(type) }
+        else { log(type.kind) }
     }
 
-    private func tile(_ kind: LaborEvent.Kind) -> some View {
-        let past = events.filter { $0.kind == kind && $0.time <= now }
+    @ViewBuilder
+    private var tiles: some View {
+        let types = types
+        if types.count == 4 {
+            Grid(horizontalSpacing: 10, verticalSpacing: 10) {
+                GridRow { tile(types[0]); tile(types[1]) }
+                GridRow { tile(types[2]); tile(types[3]) }
+            }
+        } else {
+            HStack(spacing: 10) { ForEach(types) { tile($0) } }
+        }
+    }
+
+    private var stageNote: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("New stage: \(babyStage.title)").font(.subheadline.weight(.semibold))
+                if let before = BabyStage(rawValue: babyStage.rawValue - 1) {
+                    Text("Earlier days are under \(before.title).").font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            Button { withAnimation(.snappy) { closedNote = noteKey } } label: { Image(systemName: "xmark").font(.footnote.weight(.semibold)) }
+                .buttonStyle(.plain).foregroundStyle(.secondary)
+                .accessibilityLabel("Close")
+        }
+        .padding(12)
+        .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    private func tile(_ type: CareType) -> some View {
+        let past = events.filter { type.matches($0) && $0.time <= now }
         let last = past.max { $0.time < $1.time }
         let detail: String = {
             guard let last else { return "not yet" }
-            return LaborAnalysis.span(now.timeIntervalSince(last.time)) + " ago"
+            return LaborAnalysis.span(now.timeIntervalSince(last.kind == .activity ? min(last.finish, now) : last.time)) + " ago"
         }()
-        return Button { tap(kind) } label: {
+        return Button { tap(type) } label: {
             VStack(spacing: 4) {
-                kind.icon.resizable().scaledToFit().frame(width: 34, height: 34)
-                Text(kind.tileTitle).font(.headline)
+                type.icon.resizable().scaledToFit().frame(width: 34, height: 34)
+                Text(type.title).font(.headline)
                 Text(detail).font(.caption).opacity(0.85)
             }
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, minHeight: 110)
-            .background(kind.tint, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .background(type.tint, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -197,21 +245,34 @@ struct CarePage: View {
         HStack {
             SectionLabel("History")
             Spacer()
-            Menu {
-                ForEach(tab == .baby ? [LaborEvent.Kind.fed, .diaper] : [.lochia, .pain, .meds], id: \.self) { kind in
-                    Button { add(kind) } label: { Label { Text(kind.tileTitle) } icon: { kind.icon } }
-                }
-                Button("Note", systemImage: LaborEvent.Kind.note.symbol, action: addNote)
-            } label: { Label("Add", systemImage: "plus.circle").font(.subheadline) }
+            if !isPast {
+                Menu {
+                    ForEach(tab == .baby ? babyStage.types + [CareType(.activity)] : [LaborEvent.Kind.lochia, .pain, .meds].map(CareType.init)) { type in
+                        Button { add(type) } label: { Label { Text(type.title) } icon: { type.icon } }
+                    }
+                    Button("Note", systemImage: LaborEvent.Kind.note.symbol, action: addNote)
+                } label: { Label("Add", systemImage: "plus.circle").font(.subheadline) }
+            }
         }
     }
 
+    private var filters: [CareType] { tab == .baby ? CareType.filters(types, in: mine) : types }
+    /// Nil once the picked type is no longer offered, e.g. its last entry was deleted.
+    private var filter: CareType? { picked.flatMap { p in filters.first { $0.id == p.id } } }
+
+    @ViewBuilder
     private var filterChips: some View {
-        HStack(spacing: 8) {
-            chip("All", isOn: filter == nil) { filter = nil }
-            ForEach(kinds, id: \.self) { kind in
-                chip(kind.tileTitle, isOn: filter == kind) { filter = kind }
+        let filters = filters
+        let chips = HStack(spacing: 8) {
+            chip("All", isOn: filter == nil) { picked = nil }
+            ForEach(filters) { type in
+                chip(type.title, isOn: filter == type) { picked = type }
             }
+        }
+        if filters.count > 3 {
+            ScrollView(.horizontal) { chips.fixedSize() }.scrollIndicators(.hidden)
+        } else {
+            chips
         }
     }
 
@@ -236,11 +297,11 @@ struct CarePage: View {
                     .frame(width: BadgeView.slot)
             }
             VStack(alignment: .leading, spacing: 1) {
-                Text(event.title).font(.subheadline.weight(.medium))
+                Text(tab == .baby ? babyStage.title(of: event) : event.title).font(.subheadline.weight(.medium))
                 if event.stoolNeedsDoctor(day: PostpartumStage(birth: birth, now: event.time).day) {
                     Text("Tell the doctor").font(.caption.weight(.semibold)).foregroundStyle(.red)
                 }
-                if let note = event.note ?? legacyNote(event) {
+                if let note = event.caption ?? legacyNote(event) {
                     Text(note).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 } else if event.kind == .diaper, event.diaper == nil {
                     Text("Tap to add details").font(.caption).foregroundStyle(.secondary)
@@ -262,6 +323,7 @@ struct CareEditor: View {
     let delete: () -> Void
     var author: JoinState.Person?
     var birth: Date?
+    var activityNames: [LaborEvent.ActivityName] = []
     @Environment(\.dismiss) private var dismiss
 
     @State private var fit: CGFloat = 520
@@ -270,8 +332,12 @@ struct CareEditor: View {
         NavigationStack {
             Form {
                 LoggedByRow(author: author)
-                DatePicker("When", selection: $event.time, in: ...Date.now, displayedComponents: [.date, .hourAndMinute])
+                if event.kind != .activity {
+                    DatePicker("When", selection: $event.time, in: ...Date.now, displayedComponents: [.date, .hourAndMinute])
+                }
                 switch event.kind {
+                case .activity:
+                    ActivityFields(event: $event, names: activityNames)
                 case .diaper:
                     DiaperFields(event: $event, day: birth.map { PostpartumStage(birth: $0, now: event.time).day })
                 case .fed:
@@ -314,15 +380,17 @@ struct CareEditor: View {
                 }
             }
             .reportsContentHeight($fit)
-            .navigationTitle(event.kind.tileTitle)
+            .navigationTitle(typeTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
+                        if event.kind == .activity { event.text = activityName }
                         save(event)
                         dismiss()
                     }
+                    .disabled(event.kind == .activity && activityName.isEmpty)
                 }
             }
             .onAppear {
@@ -331,6 +399,14 @@ struct CareEditor: View {
         }
         .fitsContent(fit)
     }
+
+    private var typeTitle: String {
+        if event.kind == .activity, !activityName.isEmpty { return activityName }
+        let stage = birth.map { BabyStage.at(event.time, birth: $0) }
+        return stage?.types.first { $0.kind == event.kind && $0.name == nil }?.title ?? event.kind.tileTitle
+    }
+
+    private var activityName: String { (event.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private func notes(_ prompt: String) -> some View {
         TextField(prompt, text: Binding(get: { event.text ?? "" }, set: { event.text = $0.isEmpty ? nil : $0 }))
