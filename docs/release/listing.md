@@ -252,8 +252,8 @@ WIDGETS
 • World clock and next-countdown widgets, including the Lock Screen
 
 YOUR DATA
-• Everything stays on your iPhone
-• Optional automatic backup to your own iCloud Drive, visible in the Files app
+• Stored on your iPhone, not on our servers
+• Automatic backup to your own iCloud Drive, which you can turn off, visible in the Files app
 • Local backup copies and file export
 
 Free, with no ads, no analytics and no sign-up.
@@ -274,43 +274,45 @@ PURPOSE AND AUDIENCE
 Time tools for people who work across time zones, travel, or want better sleep: a world clock and meeting planner, a sleep-cycle and nap planner with an alarm, a day log, a jet lag planner, the Chinese lunar calendar, countdowns, a labor contraction timer, timers, and small developer time tools.
 
 HOW TO USE THE MAIN FEATURES (no setup needed)
-- World tab: cities and their hour strips; drag to compare; Add City.
+- World tab: cities on hour strips; drag to compare; Add City.
 - Sleep tab: tonight's bed and wake plan; tap a row to set the alarm, or pick a nap length to start a nap. The alarm rings at the end.
 - Activities tab: tap Mark (or the timeline) to log a moment; tag the range.
 - Lunar tab: today's lunar date, converter, Add event.
 - More tab: every other tool (Jet lag planner, Countdown, Labor, Important events, On this day, timers, Unix/cron tools), Demo mode and Settings (iCloud Drive backup, backup list).
-- Widgets: World clock and Countdown.
 
 HEALTHKIT
-Read-only access to Sleep Analysis, requested only when the user taps "Add nights from Health" on the Sleep page. Used on the device to list past nights and estimate the user's sleep-cycle length from Apple Watch sleep stages. Nothing is written to Health. Health data is not sent off the device, not used for advertising, not shared, and not stored in iCloud (it is excluded from the iCloud Drive backup).
+Read-only access to Sleep Analysis, requested only when the user taps "Add nights from Health" on the Sleep page. Used on the device to list past nights and estimate sleep-cycle length. Nothing is written to Health. Health data is not sent off the device, used for advertising, shared, or stored in iCloud (it is excluded from backups).
 
 ALARMS AND BACKGROUND AUDIO
 The audio background mode exists only for the user-started nap/sleep alarm, an audible alarm feature.
-- iOS 26 and later: the alarm uses AlarmKit; no background audio is used (unless the user declines AlarmKit permission, then the fallback below applies).
-- iOS 18–25 (no AlarmKit): a notification cannot ring through the silent switch, so while a nap alarm is set the app loops the alarm sound muted to stay alive, then raises the volume at the set time. It starts only when the user sets an alarm and stops when it is stopped or cancelled. No audio plays at any other time.
-- A time-sensitive local notification (Time Sensitive entitlement) is scheduled as a backup in case the app is closed.
+- iOS 26 and later: the alarm uses AlarmKit; no background audio is used unless the user declines AlarmKit permission.
+- iOS 18–25 (no AlarmKit): a notification cannot ring through the silent switch, so while a nap alarm is set the app loops the alarm sound muted to stay alive, then raises the volume at the set time. It runs only while a user-set alarm is pending.
+- A time-sensitive local notification is the backup if the app is closed.
 To test: Sleep tab → pick a nap length (or tap a wake time) → lock the phone → the alarm rings at the set time → Stop.
 
 LABOR
-More → Baby. A contraction timer that compares the last hour with the care team's "when to call" rule, or a published default (5-1-1, INSPQ). Not a medical device or diagnosis: it says the care team comes first, lists warning signs, and cites sources (NHS, ACOG, WHO, CDC). It never dials; it only shows the number the user typed. Data stays on the device.
+More → Baby. A contraction timer that compares the last hour with the care team's "when to call" rule, or a published default (5-1-1, INSPQ). Not a medical device or diagnosis: it says the care team comes first, lists warning signs, and cites sources (NHS, ACOG, WHO, CDC). It never dials; it only shows the number the user typed. Data stays on the device, in the user's own iCloud backup, and with people they invite.
 To test: More → Baby → "Later" on setup → start and stop a contraction twice.
 
 OTHER PERMISSIONS
 - Calendar: full access to pick an existing event as an "important event"; write-only access to add lunar events the user creates.
+- Location (when in use): only when the user taps "Use current location" in the weather history tool.
 - Notifications: local reminders for countdowns, events, lunar dates, wind-down, jet lag steps and alarms.
 
 EXTERNAL SERVICES
-- Wikipedia REST API (en.wikipedia.org), only when the On this day tool is opened: the request contains the chosen month and day. Content shown with "From Wikipedia · CC BY-SA 4.0" attribution; links open in Safari.
-- Apple iCloud Drive, only if the user turns on backup (off by default).
-No analytics, advertising, crash reporting, authentication or payment services. We run no server.
+- Wikipedia REST API (en.wikipedia.org), only when the On this day tool is opened: the request contains the chosen month and day. Shown with CC BY-SA 4.0 attribution.
+- Open-Meteo (geocoding-api and archive-api.open-meteo.com), only when the weather history tool is used: the city searched and the coordinates of the chosen place, or the user's approximate location if they tap "Use current location".
+- Apple iCloud Drive: backup to the user's own iCloud, on by default, with a switch in More → Settings.
+- Apple CloudKit: only if the user invites someone to share the Baby page.
+No analytics, advertising, crash reporting or payment services.
 
 REGIONAL DIFFERENCES
-The app works the same in every region and is in English. The lunar calendar is the Chinese lunar calendar, available to everyone.
+None; the app works the same everywhere.
 
 REGULATION
-Every Time is a personal planning tool. Sleep, jet lag and labor suggestions are general timing guidance, not medical advice or a medical device, and the app says so. It handles no money, payments or regulated data.
+Sleep, jet lag and labor suggestions are general timing guidance, not medical advice or a medical device, and the app says so.
 
-All data is stored on the device. We operate no server and receive no user data.
+Data is stored on the device, with a backup in the user's own iCloud when backup is on. We operate no server and receive no user data.
 ```
 
 What's New: not shown for a first version. From 1.1 on, write it here.

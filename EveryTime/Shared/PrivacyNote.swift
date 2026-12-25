@@ -2,7 +2,8 @@ import SwiftUI
 
 /// First-launch note on what stays on the device (mock 47 A).
 struct PrivacyNote: View {
-    static let seenKey = "privacy.noteSeen"
+    /// Bump when the text changes in substance, so everyone sees it again.
+    static let seenKey = "privacy.noteSeen.2"
     static let sourceURL = URL(string: "https://github.com/solomonxie/every-time")!
 
     @Environment(\.dismiss) private var dismiss
@@ -18,7 +19,7 @@ struct PrivacyNote: View {
                         .background(Color.green.opacity(0.15), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         .padding(.bottom, 14)
                         .accessibilityHidden(true)
-                    Text("Your data stays\non this iPhone")
+                    Text("Your data stays\nwith you")
                         .font(.title2.weight(.heavy))
                         .multilineTextAlignment(.center)
                         .padding(.bottom, 6)
@@ -30,9 +31,9 @@ struct PrivacyNote: View {
                         item("iphone", .blue, "Kept on your device",
                              "Everything you add is stored here. There are no Every Time servers.")
                         item("icloud.fill", .indigo, "Your own iCloud",
-                             "Backups go to your iCloud Drive; turn them off in Settings anytime. The baby page is shared only with people you invite.")
+                             "Backups, baby log included, go to your iCloud Drive. They are on by default; turn them off in Settings. The baby page is shared only with people you invite.")
                         item("globe", .orange, "A few public lookups",
-                             "Weather history sends a city name, On This Day sends a date. Nothing about you.")
+                             "Weather history sends the city you search and its map position to Open-Meteo, or your approximate location if you choose to use it. On This Day sends a date to Wikipedia.")
                         item("chevron.left.forwardslash.chevron.right", .green, "Open source",
                              "Anyone can read the code and check these promises.", link: true)
                     }
