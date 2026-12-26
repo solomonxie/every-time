@@ -51,7 +51,7 @@ Created by automatic signing on device builds. Verify at developer.apple.com →
 
 ## 5. Run on the iPhone
 
-- [ ] `make device` → paired iPhone. Smoke-test: World (add city), Sleep (nap 10 min → alarm rings, "I'm up"), Add nights from Health, Activities (Mark), Lunar (add event to Calendar), Countdown, Labor (time a contraction), On this day, Settings → iCloud Drive backup, the widget.
+- [ ] `make device PHONE=1` → paired iPhone. Smoke-test: World (add city), Sleep (nap 10 min → alarm rings, "I'm up"), Add nights from Health, Activities (Mark), Lunar (add event to Calendar), Countdown, Labor (time a contraction), On this day, Settings → iCloud Drive backup, the widget.
 
 ## 6. Create the app in App Store Connect
 

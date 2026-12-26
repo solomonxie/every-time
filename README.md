@@ -65,9 +65,9 @@ xcodegen generate && open EveryTime.xcodeproj
 Install (iCloud backup and the widget's App Group need a paid team; `-allowProvisioningUpdates` registers them):
 
 ```
-make device             # DEVICE_UDID, TEAM_ID from env or .env (see .env.example), never committed
+make device PHONE=1     # replaces the app on the phone; DEVICE_UDID, TEAM_ID from env or .env (see .env.example), never committed
 make sim                # SIM="iPhone 18 Pro" by default
-make device STORE=cn    # store region, default us (Canada/US)
+make device PHONE=1 STORE=cn  # store region, default us (Canada/US)
 ```
 
 `STORE` → Info.plist `AppStoreRegion` (`us`|`cn`), read via `StoreRegion.current`.
@@ -75,7 +75,7 @@ make device STORE=cn    # store region, default us (Canada/US)
 Release:
 
 ```
-make preflight          # clean tree, no placeholder Team/bundle ids, privacy manifests, tests on DEVICE_UDID (skipped if unset)
+make preflight          # clean tree, no placeholder Team/bundle ids, privacy manifests, device tests only with PHONE=1
 make release            # preflight, then archive and upload; BUILD= pins the build number (default UTC timestamp)
 ```
 

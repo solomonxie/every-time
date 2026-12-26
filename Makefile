@@ -13,7 +13,10 @@ SIM     ?= iPhone 18 Pro
 project:
 	xcodegen generate
 
-device: project
+# Replaces the app on the phone, TestFlight build included, so it needs PHONE=1.
+device:
+	@test "$(PHONE)" = 1 || { echo "This replaces the app on the phone. Run: make device PHONE=1"; exit 1; }
+	@$(MAKE) project
 	@test -n "$(DEVICE_UDID)" || { echo "Set DEVICE_UDID (xcrun devicectl list devices)"; exit 1; }
 	@test -n "$(TEAM_ID)" || { echo "Set TEAM_ID"; exit 1; }
 	xcodebuild -scheme $(SCHEME) -destination id=$(DEVICE_UDID) -derivedDataPath $(DERIVED) \
@@ -33,14 +36,14 @@ build: project
 	xcodebuild -scheme $(SCHEME) -destination 'generic/platform=iOS' -derivedDataPath $(DERIVED) \
 		-allowProvisioningUpdates -quiet build
 
-# Clean tree, no placeholder signing values, privacy manifests, tests on DEVICE_UDID (skipped if unset). FORCE=1 allows a dirty tree.
+# Clean tree, no placeholder signing values, privacy manifests, tests on DEVICE_UDID only with PHONE=1. FORCE=1 allows a dirty tree.
 preflight:
-	@DEVICE_UDID="$(DEVICE_UDID)" TEAM_ID="$(TEAM_ID)" FORCE="$(FORCE)" scripts/preflight.sh
+	@DEVICE_UDID="$(DEVICE_UDID)" TEAM_ID="$(TEAM_ID)" FORCE="$(FORCE)" PHONE="$(PHONE)" scripts/preflight.sh
 
 # Archive, sign for the App Store and upload — no Xcode Organizer. Runs preflight first.
 # Needs Local.xcconfig (Team ID) and the app record in App Store Connect. BUILD= pins the build number.
 release:
-	@DEVICE_UDID="$(DEVICE_UDID)" TEAM_ID="$(TEAM_ID)" FORCE="$(FORCE)" scripts/release-ios.sh $(BUILD)
+	@DEVICE_UDID="$(DEVICE_UDID)" TEAM_ID="$(TEAM_ID)" FORCE="$(FORCE)" PHONE="$(PHONE)" scripts/release-ios.sh $(BUILD)
 
 # Resize iPhone shots to the App Store slots: make screenshots SHOTS=<dir>
 screenshots:

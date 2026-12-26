@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Release checks: clean tree, no placeholder signing values, privacy manifests, tests pass.
-# Tests run on the physical device in DEVICE_UDID (env or .env); without it they're skipped with a warning.
+# Tests install the Debug app on the phone in DEVICE_UDID (env or .env), so they run only with PHONE=1.
 # FORCE=1 allows uncommitted changes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -54,8 +54,11 @@ if (( failures > 0 )); then
   exit 1
 fi
 
-if [[ -z ${DEVICE_UDID:-} ]]; then
-  echo "preflight: warn tests skipped, set DEVICE_UDID to run them on the iPhone" >&2
+if [[ ${PHONE:-} != 1 ]]; then
+  echo "preflight: warn tests skipped, PHONE=1 runs them on the iPhone (replaces the app there)" >&2
+elif [[ -z ${DEVICE_UDID:-} ]]; then
+  echo "preflight: FAIL PHONE=1 needs DEVICE_UDID" >&2
+  exit 1
 else
   team_arg=()
   [[ -n ${TEAM_ID:-} ]] && team_arg=("DEVELOPMENT_TEAM=$TEAM_ID")
