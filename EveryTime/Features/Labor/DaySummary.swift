@@ -123,6 +123,8 @@ enum SummaryMetric: CaseIterable, Identifiable {
 
 struct DaySummaryBox: View {
     let day: Date
+    let dayEvents: [LaborEvent]
+    /// The whole log, for the trend.
     let events: [LaborEvent]
     let now: Date
     let isToday: Bool
@@ -141,7 +143,7 @@ struct DaySummaryBox: View {
     }
 
     var body: some View {
-        let summary = DaySummary(day: day, events: events, now: now, calendar: calendar)
+        let summary = DaySummary(day: day, events: dayEvents, now: now, calendar: calendar)
         VStack(alignment: .leading, spacing: 10) {
             Button { withAnimation(.snappy) { open.toggle() } } label: { header(summary) }
                 .buttonStyle(.plain)

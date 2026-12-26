@@ -12,6 +12,9 @@ struct AllEventsPage: View {
     let addNote: () -> Void
     var marks: JoinMarks?
     var birth: Date?
+    let now: Date
+
+    @State private var openedDays: Set<Date> = []
 
     private enum Item: Identifiable {
         case contraction(Contraction)
@@ -20,11 +23,27 @@ struct AllEventsPage: View {
         var time: Date { switch self { case .contraction(let c): c.start; case .event(let e): e.time } }
     }
 
+    private enum Row: Identifiable {
+        case day(Date, count: Int, isOld: Bool, isOpen: Bool)
+        case item(Item)
+        var id: String {
+            switch self {
+            case .day(let day, _, _, _): "day \(day.timeIntervalSince1970)"
+            case .item(let item): item.id.uuidString
+            }
+        }
+    }
+
+    private func rows(_ items: [Item]) -> [Row] {
+        let fold = HistoryFold(now: now, opened: openedDays)
+        return HistoryFold.days(items, time: \.time).flatMap { day, items in
+            let isOpen = fold.isOpen(day)
+            return [Row.day(day, count: items.count, isOld: fold.isOld(day), isOpen: isOpen)] + (isOpen ? items.map(Row.item) : [])
+        }
+    }
+
     var body: some View {
-        let calendar = Calendar.current
-        let all = (contractions.filter { !LaborAnalysis.isMisTap($0) }.map(Item.contraction) + events.map(Item.event)).sorted { $0.time > $1.time }
-        let items = all
-        let days = Dictionary(grouping: items) { calendar.startOfDay(for: $0.time) }
+        let items = (contractions.filter { !LaborAnalysis.isMisTap($0) }.map(Item.contraction) + events.map(Item.event)).sorted { $0.time > $1.time }
         HStack {
             SectionLabel("History")
             Spacer()
@@ -40,20 +59,33 @@ struct AllEventsPage: View {
         if items.isEmpty {
             Text("Nothing logged yet").font(.subheadline).foregroundStyle(.secondary).laborRow()
         }
-        ForEach(days.keys.sorted(by: >), id: \.self) { day in
-            let dayItems = days[day] ?? []
-            HStack {
-                Text(day, format: .dateTime.weekday(.wide).month(.abbreviated).day()).font(.subheadline.weight(.semibold))
-                Text(dayItems.count == 1 ? "1 activity" : "\(dayItems.count) activities").font(.label).foregroundStyle(.secondary)
-                Spacer()
+        // One view per element, so the list builds only what's on screen.
+        ForEach(rows(items)) { line in
+            VStack(alignment: .leading, spacing: 0) {
+                switch line {
+                case .day(let day, let count, let isOld, let isOpen): dayRow(day, count: count, isOld: isOld, isOpen: isOpen)
+                case .item(let item): Button { open(item) } label: { row(item) }.buttonStyle(.plain)
+                }
             }
             .laborRow()
-            ForEach(dayItems) { item in
-                Button { open(item) } label: { row(item) }
-                    .buttonStyle(.plain)
-                    .laborRow()
-                    .swipeActions { Button("Delete", role: .destructive) { delete(item.id) } }
+            .swipeActions {
+                if case .item(let item) = line { Button("Delete", role: .destructive) { delete(item.id) } }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func dayRow(_ day: Date, count: Int, isOld: Bool, isOpen: Bool) -> some View {
+        let title = HStack {
+            Text(day, format: .dateTime.weekday(.wide).month(.abbreviated).day()).font(.subheadline.weight(.semibold))
+            Text(count == 1 ? "1 activity" : "\(count) activities").font(.label).foregroundStyle(.secondary)
+            Spacer()
+            if isOld { Text(isOpen ? "Hide" : "Show").font(.footnote).foregroundStyle(Color.accentColor) }
+        }
+        if isOld {
+            Button { withAnimation(.snappy) { openedDays.toggle(day) } } label: { title.contentShape(Rectangle()) }.buttonStyle(.plain)
+        } else {
+            title
         }
     }
 

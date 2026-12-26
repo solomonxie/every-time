@@ -78,13 +78,17 @@ struct CarePage: View {
     var babyStage: BabyStage = .newborn
 
     @State private var picked: CareType?
+    @State private var openedDays: Set<Date> = []
     @AppStorage("care.stageNote") private var closedNote = ""
 
     private var stage: PostpartumStage { PostpartumStage(birth: birth, now: now) }
     private var types: [CareType] { tab == .baby ? babyStage.types : stage.momKinds.map(CareType.init) }
     private var mine: [LaborEvent] {
-        events.filter { $0.isShown(in: tab) && (tab != .baby || BabyStage.at($0.time, birth: birth, calendar: calendar) == babyStage) }
-            .sorted { $0.time > $1.time }
+        let shown = events.filter { $0.isShown(in: tab) }
+        guard tab == .baby else { return shown.sorted { $0.time > $1.time } }
+        let from = babyStage == .newborn ? .distantPast : babyStage.start(birth: birth, calendar: calendar)
+        let to = BabyStage(rawValue: babyStage.rawValue + 1)?.start(birth: birth, calendar: calendar) ?? .distantFuture
+        return shown.filter { $0.time >= from && $0.time < to }.sorted { $0.time > $1.time }
     }
     /// An earlier stage is for reading: new entries belong to today's tab.
     private var isPast: Bool { tab == .baby && babyStage != BabyStage.at(now, birth: birth, calendar: calendar) }
@@ -130,60 +134,113 @@ struct CarePage: View {
         }
         .laborRow()
 
+        let mine = mine
+        let filters = filters(mine)
+        // Nil once the picked type is no longer offered, e.g. its last entry was deleted.
+        let filter = picked.flatMap { p in filters.first { $0.id == p.id } }
+        let shown = filter.map { type in mine.filter(type.matches) } ?? mine
         historyHeader.laborRow()
-        filterChips.laborRow()
+        filterChips(filters, filter).laborRow()
         if let chip = marks?.chip(for: mine.map(\.id)) { chip.laborRow() }
-        let filter = filter
-        let shown = mine.filter { filter?.matches($0) ?? true }
         if shown.isEmpty {
             Text("Nothing logged yet").font(.subheadline).foregroundStyle(.secondary).laborRow()
         }
-        ForEach(dayGroups(shown), id: \.day) { group in
-            if tab == .baby, filter == nil {
-                DaySummaryBox(day: group.day, events: events, now: now,
-                              isToday: calendar.isDate(group.day, inSameDayAs: now), calendar: calendar)
-                    .laborRow()
+        // One view per element, so the list builds only what's on screen.
+        ForEach(historyRows(shown, summarized: tab == .baby && filter == nil)) { item in
+            VStack(alignment: .leading, spacing: 0) { historyRow(item) }
+                .laborRow()
+                .swipeActions {
+                    if case .event(let event) = item { Button("Delete", role: .destructive) { delete(event.id) } }
+                }
+        }
+    }
+
+    private enum HistoryRow: Identifiable {
+        case summary(Date, [LaborEvent])
+        case fold(Date, count: Int, isOpen: Bool, showsDate: Bool)
+        case event(LaborEvent)
+        case rest(after: LaborEvent, before: LaborEvent)
+
+        var id: String {
+            switch self {
+            case .summary(let day, _): "summary \(day.timeIntervalSince1970)"
+            case .fold(let day, _, _, _): "fold \(day.timeIntervalSince1970)"
+            case .event(let event): event.id.uuidString
+            case .rest(_, let later): "rest \(later.id.uuidString)"
             }
-            ForEach(Array(group.events.enumerated()), id: \.element.id) { index, event in
-                Button { edit(event) } label: { row(event) }
-                    .buttonStyle(.plain)
-                    .laborRow()
-                    .swipeActions { Button("Delete", role: .destructive) { delete(event.id) } }
-                if tab == .baby, filter == nil, index + 1 < group.events.count {
-                    restRow(after: group.events[index + 1], before: event)
+        }
+    }
+
+    private func historyRows(_ list: [LaborEvent], summarized: Bool) -> [HistoryRow] {
+        let fold = HistoryFold(now: now, opened: openedDays, calendar: calendar)
+        var rows: [HistoryRow] = []
+        for (day, items) in HistoryFold.days(list, calendar: calendar, time: \.time) {
+            let isOpen = fold.isOpen(day)
+            if summarized { rows.append(.summary(day, items)) }
+            if fold.isOld(day) { rows.append(.fold(day, count: items.count, isOpen: isOpen, showsDate: !summarized)) }
+            guard isOpen else { continue }
+            for (index, event) in items.enumerated() {
+                rows.append(.event(event))
+                if summarized, index + 1 < items.count, hasRest(after: items[index + 1], before: event) {
+                    rows.append(.rest(after: items[index + 1], before: event))
                 }
             }
         }
+        return rows
+    }
+
+    @ViewBuilder
+    private func historyRow(_ item: HistoryRow) -> some View {
+        switch item {
+        case .summary(let day, let dayEvents):
+            DaySummaryBox(day: day, dayEvents: dayEvents, events: events, now: now,
+                          isToday: calendar.isDate(day, inSameDayAs: now), calendar: calendar)
+        case .fold(let day, let count, let isOpen, let showsDate):
+            foldRow(day, count: count, isOpen: isOpen, showsDate: showsDate)
+        case .event(let event):
+            Button { edit(event) } label: { row(event) }.buttonStyle(.plain)
+        case .rest(let earlier, let later):
+            restRow(after: earlier, before: later)
+        }
+    }
+
+    private func foldRow(_ day: Date, count: Int, isOpen: Bool, showsDate: Bool) -> some View {
+        let activities = count == 1 ? "1 activity" : "\(count) activities"
+        return Button { withAnimation(.snappy) { openedDays.toggle(day) } } label: {
+            HStack {
+                if showsDate {
+                    Text(day, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day()).font(.subheadline.weight(.semibold))
+                    Spacer()
+                }
+                Text(isOpen ? "Hide activities" : "Show \(activities)").font(.footnote).foregroundStyle(Color.accentColor)
+                if !showsDate { Spacer() }
+            }
+            .padding(.horizontal, showsDate ? 0 : 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(day.formatted(.dateTime.weekday(.wide).month(.wide).day())), \(activities)")
+        .accessibilityHint(isOpen ? "Hides activities" : "Shows activities")
     }
 
     private var calendar: Calendar { .current }
 
-    @ViewBuilder
-    private func restRow(after earlier: LaborEvent, before later: LaborEvent) -> some View {
-        let gap = DaySummary.rest(after: earlier, before: later)
-        if DaySummary.counts(earlier), DaySummary.counts(later), gap >= DaySummary.minRest {
-            HStack(spacing: 12) {
-                Text(LaborAnalysis.time(earlier.finish)).font(.clock(15, weight: .regular)).foregroundStyle(.secondary)
-                    .frame(width: 78, alignment: .leading)
-                Image(systemName: "moon.fill").font(.footnote).foregroundStyle(.white)
-                    .frame(width: 26, height: 26).background(.indigo, in: Circle())
-                    .frame(width: BadgeView.slot)
-                Text("Rest · " + LaborAnalysis.span(gap)).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
-                Spacer()
-            }
-            .accessibilityElement(children: .combine)
-            .laborRow()
-        }
+    private func hasRest(after earlier: LaborEvent, before later: LaborEvent) -> Bool {
+        DaySummary.counts(earlier) && DaySummary.counts(later) && DaySummary.rest(after: earlier, before: later) >= DaySummary.minRest
     }
 
-    private func dayGroups(_ list: [LaborEvent]) -> [(day: Date, events: [LaborEvent])] {
-        var out: [(day: Date, events: [LaborEvent])] = []
-        for event in list {
-            let day = calendar.startOfDay(for: event.time)
-            if let last = out.last, last.day == day { out[out.count - 1].events.append(event) }
-            else { out.append((day, [event])) }
+    private func restRow(after earlier: LaborEvent, before later: LaborEvent) -> some View {
+        HStack(spacing: 12) {
+            Text(LaborAnalysis.time(earlier.finish)).font(.clock(15, weight: .regular)).foregroundStyle(.secondary)
+                .frame(width: 78, alignment: .leading)
+            Image(systemName: "moon.fill").font(.footnote).foregroundStyle(.white)
+                .frame(width: 26, height: 26).background(.indigo, in: Circle())
+                .frame(width: BadgeView.slot)
+            Text("Rest · " + LaborAnalysis.span(DaySummary.rest(after: earlier, before: later)))
+                .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+            Spacer()
         }
-        return out
+        .accessibilityElement(children: .combine)
     }
 
     private func tap(_ type: CareType) {
@@ -256,13 +313,10 @@ struct CarePage: View {
         }
     }
 
-    private var filters: [CareType] { tab == .baby ? CareType.filters(types, in: mine) : types }
-    /// Nil once the picked type is no longer offered, e.g. its last entry was deleted.
-    private var filter: CareType? { picked.flatMap { p in filters.first { $0.id == p.id } } }
+    private func filters(_ mine: [LaborEvent]) -> [CareType] { tab == .baby ? CareType.filters(types, in: mine) : types }
 
     @ViewBuilder
-    private var filterChips: some View {
-        let filters = filters
+    private func filterChips(_ filters: [CareType], _ filter: CareType?) -> some View {
         let chips = HStack(spacing: 8) {
             chip("All", isOn: filter == nil) { picked = nil }
             ForEach(filters) { type in

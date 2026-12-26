@@ -66,7 +66,7 @@ struct LaborView: View {
                              alarmSummary: alarmSummary(context.date), openAlarms: { showsAlarms = true })
                 } else if shown == .all {
                     AllEventsPage(contractions: contractions, events: events, editContraction: { editing = $0 }, editEvent: openEvent,
-                                  editCare: openCare, delete: { delete([$0]) }, addKind: addPreset, addNote: { newNote(nil) }, marks: marks, birth: birth?.time)
+                                  editCare: openCare, delete: { delete([$0]) }, addKind: addPreset, addNote: { newNote(nil) }, marks: marks, birth: birth?.time, now: context.date)
                 } else if shown == .labor {
                     laborContent(analysis, context.date, marks: marks)
                 } else {

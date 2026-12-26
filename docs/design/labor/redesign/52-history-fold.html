@@ -1,0 +1,37 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width"><style>
+:root{--fg:#e8edf7;--mut:#93a0b8;--card:#1b2231;--bd:rgba(255,255,255,.09)}
+body{margin:0;background:#98a2b3;font-family:-apple-system,system-ui,sans-serif;color:var(--fg);display:flex;justify-content:center;gap:24px;padding:20px;flex-wrap:wrap}
+.ph{width:350px;height:800px;background:#0a111e;border-radius:44px;padding:26px 20px;overflow-y:auto;scrollbar-width:none}
+.tabs{display:flex;border-bottom:1px solid var(--bd);margin-bottom:12px}.tabs span{flex:1;text-align:center;font-size:14.5px;color:var(--mut);padding:8px 0;border-bottom:3px solid transparent;cursor:pointer}.tabs .on{color:var(--fg);font-weight:700;border-color:#3b82f6}
+.h{font-size:12px;letter-spacing:.06em;color:var(--mut);margin:4px 0 8px}
+.fl{display:flex;gap:7px;margin-bottom:10px}.fl span{padding:7px 13px;border-radius:99px;background:var(--card);font-size:13px;cursor:pointer}.fl .on{background:#3b82f6;font-weight:600}
+.r{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:14px;font-weight:500}.r time{width:66px;color:var(--mut);font-size:12.5px;font-weight:400}.r span{width:28px;text-align:center;font-size:18px}.rest{color:var(--mut)}
+.b{border-radius:16px;background:rgba(99,102,241,.18);padding:10px 11px;margin:7px 0;display:flex;align-items:center;gap:5px;font-size:13px}.b b{flex:1;white-space:nowrap}.c{padding:3px 7px;border-radius:99px;background:#000;font-size:11.5px;font-weight:600;white-space:nowrap}
+.e{font-size:13px;color:#60a5fa;padding:5px 0 9px 12px;cursor:pointer}
+.d{display:flex;gap:8px;align-items:center;padding:10px 0;font-size:14px;font-weight:600}.d small{color:var(--mut);font-weight:400;flex:1}.d i{font-style:normal;color:#60a5fa;font-size:13px;font-weight:400}.d.o{cursor:pointer}
+</style></head><body><script>
+// Made-up sample data; same rules as HistoryFold.swift.
+const now=new Date(2026,11,26,17,20),DAY=864e5,day0=new Date(2026,11,26);
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const K=[['feed','🍼','Formula · 60 ml'],['feed','🤱','Breastfeeding · 15 min'],['pee','💧','Pee'],['poop','💩','Poop · yellow']];
+const days=[...Array(40)].map((_,i)=>{const d=new Date(2026,11,26-i),ev=[];let t=+d+36e5*(.3+rnd());const end=i?+d+DAY:+now;
+ while(t<end){const k=K[Math.floor(rnd()*4)];ev.push({t:new Date(t),k:k[0],i:k[1],x:k[2]});t+=36e5*(.35+rnd()*1.9)}return{d,i,ev:ev.reverse()}});
+const T=t=>t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),span=m=>(m>=60?Math.floor(m/60)+' h ':'')+(m%60||m<60?m%60+' m':'');
+const gap=(a,b)=>Math.floor((b.t-a.t)/6e4);
+function phone(tab,open){const el=document.createElement('div');el.className='ph';document.body.append(el);let filter='All';const opened=new Set(open);
+ const draw=()=>{let h='<div class=tabs>'+['Newborn','All'].map(x=>`<span data-tab="${x}" class="${x==tab?'on':''}">${x}</span>`).join('')+'</div><div class=h>HISTORY</div>';
+ const baby=tab=='Newborn';if(baby)h+='<div class=fl>'+['All','Feed','Diaper'].map(x=>`<span data-f="${x}" class="${x==filter?'on':''}">${x}</span>`).join('')+'</div>';
+ for(const g of days){const ev=g.ev.filter(e=>!baby||filter=='All'||(filter=='Feed')==(e.k=='feed')),old=g.i>=7,isOpen=!old||opened.has(g.i),strip=baby&&filter=='All',n=ev.length;if(!n)continue;
+  const name=g.d.toLocaleDateString('en-US',{weekday:baby?'short':'long',month:'short',day:'numeric'});
+  if(strip){const c=k=>ev.filter(e=>e.k==k).length,rest=ev.slice(1).map((e,j)=>gap(e,ev[j])).filter(m=>m>=30).reduce((a,b)=>a+b,0);
+   h+=`<div class=b><b>${g.i?g.d.toLocaleDateString('en-US',{month:'short',day:'numeric'}):'Today'}</b><span class=c>🍼 ${c('feed')}</span><span class=c>💧 ${c('pee')}</span><span class=c>💩 ${c('poop')}</span><span class=c>🌙 ${span(rest)}</span></div>`;
+   if(old)h+=`<div class=e data-d=${g.i}>${isOpen?'Hide activities':`Show ${n} ${n==1?'activity':'activities'}`}</div>`}
+  else if(!baby)h+=`<div class="d ${old?'o':''}" ${old?`data-d=${g.i}`:''}>${name}<small>${n} activities</small>${old?`<i>${isOpen?'Hide':'Show'}</i>`:''}</div>`;
+  else if(old)h+=`<div class="d o" data-d=${g.i}>${name}<small></small><i>${isOpen?'Hide activities':`Show ${n} ${n==1?'activity':'activities'}`}</i></div>`;
+  if(isOpen)ev.forEach((e,j)=>{h+=`<div class=r><time>${T(e.t)}</time><span>${e.i}</span>${e.x}</div>`;const p=ev[j+1];if(strip&&p&&gap(p,e)>=30)h+=`<div class="r rest"><time>${T(p.t)}</time><span>🌙</span>Rest · ${span(gap(p,e))}</div>`})}
+ const y=el.scrollTop;el.innerHTML=h;el.scrollTop=y};
+ el.onclick=e=>{const q=e.target.closest('[data-d],[data-f],[data-tab]');if(!q)return;const s=q.dataset;if(s.d){const d=+s.d;opened.has(d)?opened.delete(d):opened.add(d)}if(s.f)filter=s.f;if(s.tab){tab=s.tab;el.scrollTop=0}draw()};draw();return el}
+if(location.hash=='#shots'){const at=(el,d,o=60)=>{const x=el.querySelector(`[data-d="${d}"]`);el.scrollTop=x.offsetTop-el.offsetTop-o};
+ phone('Newborn',[]);at(phone('Newborn',[]),7,250);at(phone('Newborn',[8]),8,130);at(phone('All',[]),7,250)}
+else phone('Newborn',[]);
+</script></body></html>
