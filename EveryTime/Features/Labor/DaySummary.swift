@@ -136,6 +136,10 @@ struct DaySummaryBox: View {
         isToday ? "Today so far" : day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
     }
 
+    private var shortTitle: String {
+        isToday ? "Today" : day.formatted(.dateTime.month(.abbreviated).day())
+    }
+
     var body: some View {
         let summary = DaySummary(day: day, events: events, now: now, calendar: calendar)
         VStack(alignment: .leading, spacing: 10) {
@@ -149,7 +153,11 @@ struct DaySummaryBox: View {
 
     private func header(_ summary: DaySummary) -> some View {
         HStack(spacing: 6) {
-            Text(title).font(.subheadline.weight(.bold))
+            ViewThatFits(in: .horizontal) {
+                Text(title)
+                Text(shortTitle)
+            }
+            .font(.subheadline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 4)
             chip(Text("🍼"), "\(summary.feeds)")
             chip(PeeDrop(), "\(summary.pees)")
@@ -234,11 +242,12 @@ struct DaySummaryBox: View {
     private func chip<Icon: View>(_ icon: Icon, _ text: String) -> some View {
         HStack(spacing: 4) {
             icon.font(.caption)
-            Text(text).fontWeight(.semibold)
+            Text(text).fontWeight(.semibold).minimumScaleFactor(0.7)
         }
-        .font(.caption)
+        .font(.caption).lineLimit(1)
         .padding(.horizontal, 8).padding(.vertical, 4)
         .background(Color(.systemBackground), in: Capsule())
+        .layoutPriority(1)
     }
 }
 
