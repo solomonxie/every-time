@@ -28,11 +28,15 @@ extension LaborEvent {
         return activityEmoji.first { key, _ in words.contains { $0.hasPrefix(key) } }?.1
     }
 
-    /// End on the clock, whole minutes after the start; at least one.
-    mutating func setEnd(_ end: Date) {
+    /// The next time the clock shows `end` after the start, so past midnight works; at least one minute.
+    mutating func setEnd(clock end: Date) {
         let minute = { (d: Date) in Int((d.timeIntervalSince1970 / 60).rounded(.down)) }
-        level = max(1, minute(end) - minute(time))
+        let day = 24 * 60
+        level = max(1, ((minute(end) - minute(time)) % day + day) % day)
     }
+
+    /// Without seconds, so the wheels aren't reset while another one is still turning.
+    var endMinute: Date { Date(timeIntervalSince1970: (finish.timeIntervalSince1970 / 60).rounded(.down) * 60) }
 
     /// The small line under a history row.
     var caption: String? {
@@ -64,11 +68,9 @@ struct ActivityFields: View {
             .padding(.vertical, 4)
         }
         Section {
-            DatePicker("Starts", selection: $event.time, in: ...Date.now, displayedComponents: [.date, .hourAndMinute])
+            PastTimePicker("Starts", selection: $event.time)
             if event.level != nil {
-                DatePicker("Ends", selection: Binding(get: { event.finish }, set: { event.setEnd($0) }),
-                           in: event.time.addingTimeInterval(60)...event.time.addingTimeInterval(24 * 3600),
-                           displayedComponents: [.date, .hourAndMinute])
+                DatePicker("Ends", selection: Binding(get: { event.endMinute }, set: { event.setEnd(clock: $0) }), displayedComponents: .hourAndMinute)
             } else {
                 LabeledContent("Ends") { Button("Set") { event.level = 30 }.buttonStyle(.borderless) }
             }

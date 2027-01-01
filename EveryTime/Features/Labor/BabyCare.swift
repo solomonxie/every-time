@@ -389,7 +389,7 @@ struct CareEditor: View {
             Form {
                 LoggedByRow(author: author)
                 if event.kind != .activity {
-                    DatePicker("When", selection: $event.time, in: ...Date.now, displayedComponents: [.date, .hourAndMinute])
+                    PastTimePicker("When", selection: $event.time)
                 }
                 switch event.kind {
                 case .activity:
@@ -446,6 +446,7 @@ struct CareEditor: View {
 
     private func commit() {
         var edited = event
+        edited.time = edited.time.latestPast()
         if edited.kind == .activity { edited.text = activityName.isEmpty ? nil : activityName }
         guard !isDeleted, edited != saved else { return }
         saved = edited

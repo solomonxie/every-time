@@ -18,12 +18,26 @@ struct ActivityTests {
     @Test func endAndLengthStayInStep() {
         var e = activity("Sleep", 30)
         #expect(e.finish == at(30))
-        e.setEnd(at(600))
+        e.setEnd(clock: at(600))
         #expect(e.level == 600)
         e.time = at(60)
         #expect(e.finish == at(660))
-        e.setEnd(at(0))
+        e.setEnd(clock: at(60))
         #expect(e.level == 1)
+    }
+
+    @Test func anEndBeforeTheStartIsTheNextDay() {
+        var e = activity("Sleep", 30, at: 120)
+        e.setEnd(clock: at(60))
+        #expect(e.level == 23 * 60)
+    }
+
+    @Test func aTimeStillAheadIsSavedOnItsLatestPastDay() {
+        var utc = Calendar(identifier: .gregorian); utc.timeZone = TimeZone(identifier: "UTC")!
+        let now = at(0), day = 24.0 * 60
+        #expect(at(-5).latestPast(now: now, calendar: utc) == at(-5))
+        #expect(at(5).latestPast(now: now, calendar: utc) == at(5 - day))
+        #expect(at(3 * day - 5).latestPast(now: now, calendar: utc) == at(-5))
     }
 
     @Test func usedNamesComeFirstWithTheirLastLength() {

@@ -162,7 +162,7 @@ struct ContractionEditor: View {
             Form {
                 LoggedByRow(author: author)
                 Section {
-                    DatePicker("Started", selection: $contraction.start, in: ...Date.now, displayedComponents: [.date, .hourAndMinute])
+                    PastTimePicker("Started", selection: $contraction.start)
                     if contraction.end != nil {
                         Stepper(value: $length, in: Int(LaborAnalysis.minLength)...300, step: 5) {
                             LabeledContent("Length", value: LaborAnalysis.clock(TimeInterval(length)))
@@ -200,6 +200,7 @@ struct ContractionEditor: View {
 
     private var edited: Contraction {
         var c = contraction
+        c.start = c.start.latestPast()
         if c.end != nil { c.end = c.start.addingTimeInterval(TimeInterval(length)) }
         return c
     }
@@ -226,7 +227,7 @@ struct LaborEventEditor: View {
             Form {
                 LoggedByRow(author: author)
                 LabeledContent("What", value: event.title)
-                DatePicker("When", selection: $event.time, in: ...Date.now, displayedComponents: [.date, .hourAndMinute])
+                PastTimePicker("When", selection: $event.time)
                 Section {
                     Button("Delete", role: .destructive) { delete(); dismiss() }.frame(maxWidth: .infinity)
                 }
@@ -236,7 +237,7 @@ struct LaborEventEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { save(event); dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Save") { event.time = event.time.latestPast(); save(event); dismiss() } }
             }
         }
         .fitsContent(fit)

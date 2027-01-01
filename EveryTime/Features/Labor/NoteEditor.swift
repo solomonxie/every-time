@@ -18,7 +18,7 @@ struct NoteEditor: View {
             Form {
                 LoggedByRow(author: author)
                 TextField("What happened", text: text, axis: .vertical).lineLimit(2...8)
-                DatePicker("When", selection: $event.time, in: ...Date.now, displayedComponents: [.date, .hourAndMinute])
+                PastTimePicker("When", selection: $event.time)
                 if !isNew {
                     Section { Button("Delete note", role: .destructive) { delete(); dismiss() }.frame(maxWidth: .infinity) }
                 }
@@ -35,6 +35,7 @@ struct NoteEditor: View {
     private func commit() {
         guard !isEmpty else { return }
         var edited = event
+        edited.time = edited.time.latestPast()
         edited.text = text.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)
         save(edited)
     }
