@@ -381,6 +381,8 @@ struct CareEditor: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var fit: CGFloat = 520
+    @State private var saved: LaborEvent?
+    @State private var isDeleted = false
 
     var body: some View {
         NavigationStack {
@@ -429,29 +431,25 @@ struct CareEditor: View {
                     TextField("Add a note", text: Binding(get: { event.note ?? "" }, set: { event.note = $0.isEmpty ? nil : $0 }), axis: .vertical)
                         .lineLimit(1...5)
                 }
-                if !isNew {
-                    Section { Button("Delete activity", role: .destructive) { delete(); dismiss() }.frame(maxWidth: .infinity) }
+                Section {
+                    Button("Delete activity", role: .destructive) { isDeleted = true; delete(); dismiss() }.frame(maxWidth: .infinity)
                 }
             }
             .reportsContentHeight($fit)
             .navigationTitle(typeTitle)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        if event.kind == .activity { event.text = activityName }
-                        save(event)
-                        dismiss()
-                    }
-                    .disabled(event.kind == .activity && activityName.isEmpty)
-                }
-            }
-            .onAppear {
-                if isNew, event.kind == .diaper, event.diaper == nil { event.diaper = .wet }
-            }
+            .onAppear { if saved == nil { saved = event } }
+            .entryBar(isNew: isNew, save: commit)
         }
         .fitsContent(fit)
+    }
+
+    private func commit() {
+        var edited = event
+        if edited.kind == .activity { edited.text = activityName.isEmpty ? nil : activityName }
+        guard !isDeleted, edited != saved else { return }
+        saved = edited
+        save(edited)
     }
 
     private var typeTitle: String {

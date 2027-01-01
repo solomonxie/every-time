@@ -54,13 +54,13 @@ struct LaborView: View {
                 if shown == .labor || shown == .all || birth == nil { alarmsRow(context.date).laborRow() }
                 if shown == .baby, let birth {
                     CarePage(tab: .baby, birth: birth.time, now: context.date, events: events, log: logCare,
-                             edit: openCare, add: { editingCare = (newCare($0), true) },
+                             edit: openCare, add: { addCare(newCare($0)) },
                              addNote: { newNote("baby") }, delete: { delete([$0]) },
                              alarms: CareAlarm.upcoming(profile: profile, now: context.date), marks: marks,
                              alarmSummary: alarmSummary(context.date), openAlarms: { showsAlarms = true }, babyStage: stage)
                 } else if shown == .mom, let birth {
                     CarePage(tab: .mom, birth: birth.time, now: context.date, events: events, log: logCare,
-                             edit: openCare, add: { editingCare = (newCare($0), true) },
+                             edit: openCare, add: { addCare(newCare($0)) },
                              addNote: { newNote("mom") }, delete: { delete([$0]) },
                              alarms: CareAlarm.upcoming(profile: profile, now: context.date), marks: marks,
                              alarmSummary: alarmSummary(context.date), openAlarms: { showsAlarms = true })
@@ -90,7 +90,7 @@ struct LaborView: View {
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .overlay(alignment: .bottom) { toastView }
         .sheet(item: Binding(get: { editingCare.map { CareEdit(event: $0.event, isNew: $0.isNew) } }, set: { if $0 == nil { editingCare = nil } })) { item in
-            CareEditor(event: item.event, isNew: item.isNew, save: saveCare, delete: { delete([item.event.id]) }, author: joinMarks?.author(of: item.event.id),
+            CareEditor(event: item.event, isNew: item.isNew, save: saveCare, delete: { delete([item.event.id]) }, author: item.isNew ? nil : joinMarks?.author(of: item.event.id),
                        birth: LaborAnalysis(profile: profile, now: .now).birth?.time,
                        activityNames: LaborEvent.activityNames(in: events))
         }
@@ -242,6 +242,15 @@ struct LaborView: View {
         return event
     }
 
+    /// Logged right away; the sheet only adds details.
+    private func addCare(_ new: LaborEvent) {
+        var event = new
+        if event.kind == .diaper, event.diaper == nil { event.diaper = .wet }
+        events.append(event)
+        tallies += 1
+        editingCare = (event, true)
+    }
+
     private func logCare(_ kind: LaborEvent.Kind) {
         var event = LaborEvent(kind: kind, time: .now)
         if kind == .fed { event.feed = events.last { $0.kind == .fed && $0.feed != nil }?.feed }
@@ -310,7 +319,7 @@ struct LaborView: View {
     }
 
     private func addPreset(_ kind: LaborEvent.Kind) {
-        if kind.isCare { editingCare = (LaborEvent(kind: kind, time: .now), true) }
+        if kind.isCare { addCare(LaborEvent(kind: kind, time: .now)) }
         else if kind == .waters { asksFluid = true }
         else { add(kind) }
     }

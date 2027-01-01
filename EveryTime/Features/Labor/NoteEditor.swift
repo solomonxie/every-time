@@ -26,18 +26,16 @@ struct NoteEditor: View {
             .reportsContentHeight($fit)
             .navigationTitle("Note")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        event.text = text.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)
-                        save(event)
-                        dismiss()
-                    }
-                    .disabled(isEmpty)
-                }
-            }
+            .entryBar(isNew: isNew, canSave: !isEmpty, save: commit)
         }
         .fitsContent(fit)
+    }
+
+    /// An empty note is never kept.
+    private func commit() {
+        guard !isEmpty else { return }
+        var edited = event
+        edited.text = text.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        save(edited)
     }
 }
