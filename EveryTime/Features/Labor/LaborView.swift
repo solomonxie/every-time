@@ -265,12 +265,12 @@ struct LaborView: View {
     }
 
     private func alarmSummary(_ now: Date) -> (count: Int, next: Date?) {
-        let next = CareAlarm.rings(profile: profile, now: now).map(\.time)
+        let next = CareAlarm.rings(profile: profile, now: now).filter { !$0.isRepeat }.map(\.time)
         return (next.count, next.min())
     }
 
     private func alarmsRow(_ now: Date) -> some View {
-        let next = CareAlarm.rings(profile: profile, now: now).map(\.time)
+        let next = CareAlarm.rings(profile: profile, now: now).filter { !$0.isRepeat }.map(\.time)
         return Button { showsAlarms = true } label: {
             HStack {
                 Label(next.isEmpty ? "Alarms" : "Alarms · \(next.count) on", systemImage: "alarm").font(.subheadline)

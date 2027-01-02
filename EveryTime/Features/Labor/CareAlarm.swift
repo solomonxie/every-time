@@ -36,24 +36,28 @@ enum CareAlarm {
         let done: String
         let symbol: String
         let tint: Color
+        /// A later ring of an alarm already in the list.
+        var isRepeat = false
     }
 
     static func rings(profile: LaborProfile, settings: CareAlarmSettings? = nil, now: Date = .now) -> [Ring] {
         let birth = LaborAnalysis(profile: profile, now: now).birth?.time
         let settings = settings ?? Self.settings
         var result: [Ring] = []
-        for kind in CareAlarmKind.allCases {
+        for kind in [CareAlarmKind.feed, .diaper] {
             guard let time = CareAlarmPlan.next(kind, events: profile.events, settings: settings, birth: birth, now: now) else { continue }
-            let (title, done, tint): (String, String, Color) = switch kind {
-            case .feed: ("Feed time", "Fed now", .blue)
-            case .diaper: ("Check the diaper", "Changed", .orange)
-            }
+            let (title, done, tint): (String, String, Color) = kind == .feed ? ("Feed time", "Fed now", .blue) : ("Check the diaper", "Changed", .orange)
             result.append(Ring(key: kind.rawValue, time: time, title: title, done: done, symbol: kind.symbol, tint: tint))
+        }
+        for (i, ring) in CareAlarmPlan.quietRings(profile.events, settings: settings, now: now).enumerated() {
+            let kind = CareAlarmKind.quiet
+            result.append(Ring(key: kind.rawValue + (ring.index == 0 ? "" : ".\(ring.index)"), time: ring.time,
+                               title: "Nothing logged for \(MedPlan.span(ring.quiet)). Check on baby", done: "Checked", symbol: kind.symbol, tint: .red, isRepeat: i > 0))
         }
         for med in profile.medicines where med.alarm {
             for (i, time) in MedPlan.upcoming(med, events: profile.events, now: now, count: 2).enumerated() {
                 result.append(Ring(key: "med." + med.id.uuidString + (i == 0 ? "" : ".\(i + 1)"), time: time, title: med.label, done: "Done",
-                                   symbol: "alarm.fill", tint: .indigo))
+                                   symbol: "alarm.fill", tint: .indigo, isRepeat: i > 0))
             }
         }
         return result
@@ -140,6 +144,8 @@ enum CareAlarm {
             event = LaborEvent(kind: .alarm, time: .now)
             event.med = id
             event.text = profile.medicines.first { $0.id == id }?.label
+        } else if key.hasPrefix(CareAlarmKind.quiet.rawValue) {
+            event = LaborEvent(kind: .note, time: .now, text: "Checked on baby", about: "baby")
         } else {
             let fed = key == CareAlarmKind.feed.rawValue
             event = LaborEvent(kind: fed ? .fed : .diaper, time: .now)

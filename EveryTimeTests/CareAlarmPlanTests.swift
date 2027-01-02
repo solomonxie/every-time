@@ -64,6 +64,41 @@ struct CareAlarmPlanTests {
         #expect(next(.diaper, events, s, now: at(14)) == at(15, 30))
     }
 
+    @Test func quietAlarmCountsFromTheLastBabyActivityOfAnyKind() {
+        var s = CareAlarmSettings(); s.quietOn = true
+        let feed = event(.fed, at(20)), diaper = event(.diaper, at(21)), mom = event(.pain, at(22))
+        #expect(next(.quiet, [feed, diaper, mom], s, now: at(23)) == at(1, day: 21))
+        #expect(next(.quiet, [mom], s, now: at(23)) == nil)
+        #expect(next(.quiet, [feed], CareAlarmSettings(), now: at(21)) == nil)
+        s.quietGap = 300
+        #expect(next(.quiet, [feed, diaper], s, now: at(23)) == at(2, day: 21))
+    }
+
+    @Test func quietAlarmWaitsFromTheEndOfASleepOnceItHasPassed() {
+        var s = CareAlarmSettings(); s.quietOn = true
+        var sleep = event(.activity, at(10)); sleep.text = "Sleep"; sleep.level = 120
+        #expect(next(.quiet, [sleep], s, now: at(13)) == at(16))
+        #expect(next(.quiet, [sleep], s, now: at(11)) == at(14))
+    }
+
+    @Test func quietAlarmRingsAgainUntilSomethingIsLogged() {
+        var s = CareAlarmSettings(); s.quietOn = true
+        let feed = event(.fed, at(8))
+        let rings = CareAlarmPlan.quietRings([feed], settings: s, now: at(9))
+        #expect(rings.map(\.time) == [at(12), at(12, 30), at(13), at(13, 30), at(14), at(14, 30), at(15)])
+        #expect(CareAlarmPlan.quietRings([feed], settings: s, now: at(12, 10)).first?.time == at(12, 30))
+        #expect(CareAlarmPlan.quietRings([feed], settings: s, now: at(12, 10)).first?.quiet == 270)
+        #expect(CareAlarmPlan.quietRings([feed], settings: s, now: at(15)).isEmpty)
+        #expect(CareAlarmPlan.quietRings([feed, event(.diaper, at(12, 10))], settings: s, now: at(12, 10)).first?.time == at(16, 10))
+    }
+
+    @Test func typedAmountsKeepTheExactNumber() {
+        #expect(AmountField.parse("65", max: 500) == 65)
+        #expect(AmountField.parse("9999", max: 500) == 500)
+        #expect(AmountField.parse("", max: 500) == nil)
+        #expect(AmountField.parse("0", max: 500) == nil)
+    }
+
     @Test func oldSettingsWithoutNewFieldsDecode() throws {
         let s = try JSONDecoder().decode(CareAlarmSettings.self, from: Data(#"{"feedOn":true,"feedGap":200}"#.utf8))
         #expect(s.feedOn && s.feedGap == 200)

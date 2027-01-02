@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><style>
+.ph{padding-top:28px;user-select:none}.t0{font-size:15px;font-weight:700}.t1{font-size:12px;color:var(--mut);line-height:1.35;margin-top:3px}
+.sh{position:absolute;left:0;right:0;bottom:0;height:730px;background:#1c1c24;border-radius:28px 28px 0 0;padding:14px 18px}
+.nv{display:flex;justify-content:space-between;font-size:16px;margin-bottom:14px}.nv b{flex:1;text-align:center;padding-left:42px}.nv i{font-style:normal;color:#60a5fa;font-weight:600}
+.c{background:#2a2a34;border-radius:16px;padding:0 14px}.r{display:flex;align-items:center;gap:12px;min-height:54px;border-top:1px solid rgba(255,255,255,.07);font-size:15.5px}.r:first-child{border:0}.r>div{flex:1}.r small{display:block;color:#9a9aa8;font-size:12px;margin-top:2px}.r .i{width:24px;text-align:center}
+.sw{width:50px;height:30px;border-radius:15px;background:#4b4b58;position:relative;cursor:pointer;flex:none}.sw:after{content:'';position:absolute;left:2px;top:2px;width:26px;height:26px;border-radius:50%;background:#fff}.sw.on{background:#34c759}.sw.on:after{left:22px}
+.st{display:flex;background:#3a3a46;border-radius:9px;font-size:20px}.st span{width:46px;text-align:center;padding:3px 0;cursor:pointer}.st span+span{border-left:1px solid #55555f}
+.f{font-size:12px;color:#9a9aa8;line-height:1.4;margin:7px 14px 16px}.hl{outline:2px solid #3b82f6}
+.sec{font-size:12.5px;color:#9a9aa8;margin:0 14px 6px}.add{color:#60a5fa}
+.qlock{position:absolute;left:0;right:0;bottom:0;height:730px;border-radius:28px 28px 44px 44px;background:linear-gradient(#1e2a4a,#0b1020);text-align:center;padding:70px 26px}
+.qlock h2{font-size:64px;font-weight:300}.qlock h3{font-size:27px;line-height:1.25;margin:70px 0 60px}.bt{border-radius:99px;padding:19px;font-size:19px;font-weight:600;margin-bottom:14px;cursor:pointer}
+.h{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--bd);font-size:15px}.h time{width:72px;color:var(--mut);font-size:13px}
+</style></head><body><script>(()=>{
+// Clickable. Wording and rules match CareAlarmSheet.swift, CareAlarmPlan.swift and CareAlarm.swift.
+const span=m=>m%60?`${m<60?'':Math.floor(m/60)+' h '}${m%60} m`:m/60+' h',T=m=>{m=(m+1440)%1440;const h=Math.floor(m/60);return `${h%12||12}:${String(m%60).padStart(2,'0')} ${h<12?'AM':'PM'}`};
+const last=13*60+10,now=14*60+30,S={on:true,gap:240,rang:''};
+const el=[0,1,2].map(()=>{const e=document.createElement('div');e.className='ph dark';document.body.append(e);return e});
+const top_=(t,s)=>`<div class=t0>${t}</div><div class=t1>${s}</div>`;
+const sheet=(on)=>{let due=last+S.gap;while(due<=now&&due<last+S.gap+180)due+=30;const cap=due>now?'Next '+T(due):`Already over ${span(S.gap)}. Starts again with the next activity`;
+return `<div class=sh><div class=nv><b>Alarms</b><i>Done</i></div><div class=c><div class=r><span class=i>🍼</span><div>Feed<small>Next 4:10 PM</small></div><div class="sw on" style="pointer-events:none;flex:none"></div></div><div class=r><div>Every 3 h after the last feed</div><div class=st style="flex:none;opacity:.5"><span>−</span><span>+</span></div></div><div class=r><span class=i>💧</span><div>Diaper check</div><div class=sw style="pointer-events:none;flex:none"></div></div></div><div class=f>Counted from the last one you log. Longer gaps at night are handled for you.</div>
+<div class="c hl"><div class=r><span class=i>💤</span><div>No activity${on?`<small>${cap}</small>`:''}</div><div class="sw ${on?'on':''}" data-a=on style="flex:none"></div></div>${on?`<div class=r><div>${span(S.gap)} after the last activity</div><div class=st style="flex:none"><span data-a=minus>−</span><span data-a=plus>+</span></div></div>`:''}</div>
+<div class=f>Rings day or night when nothing was logged for the baby: no feed, diaper, activity or note. Rings again every 30 min for 3 h until you tap Checked or log something. How long a baby can safely sleep depends on age; ask your doctor.</div><div class=sec>Yours</div><div class=c><div class="r add">＋ New alarm</div></div></div>`};
+const draw=()=>{
+ el[0].innerHTML=top_('1 · Set it in Alarms','New row, off by default. Last activity here: a feed at 1:10 PM; it\'s 2:30 PM now. Tap − and +, 1 to 12 hours.')+sheet(S.on);
+ let at=last+S.gap;while(at<=now&&at<last+S.gap+180)at+=30;
+ el[1].innerHTML=top_('2 · When it rings','Rings like an alarm clock. iOS draws this screen, so the exact look will differ.')+(S.on&&at>now?`<div class=qlock><h2>${T(at).replace(/ .M/,'')}</h2><h3>Nothing logged for ${span(at-last)}. Check on baby</h3><div class=bt style="background:#dc2626" data-a=checked>✓ Checked</div><div class=bt style="background:rgba(255,255,255,.18)" data-a=stop>Stop</div></div>`:`<div class=qlock><h3>${S.on?'Already past that time, so it waits for the next activity':'Alarm is off'}</h3></div>`);
+ const rows=(S.rang=='checked'?`<div class=h><time>${T(at)}</time>📝 Checked on baby</div>`:'')+`<div class=h><time>1:10 PM</time>🍼 Formula · 65 ml</div><div class=h><time>12:20 PM</time>💧 Pee · normal</div>`;
+ el[2].innerHTML=top_('3 · After you answer','Tap Checked or Stop on phone 2.')+`<div style="margin-top:70px"><span class=pill style="background:rgba(59,130,246,.2);color:#60a5fa">⏰ ${S.rang=='checked'?'Alarms · next '+T(at+S.gap):S.rang=='stop'?'Alarms · next '+T(at+30):'Alarms'}</span><div class=lbl>History</div>${rows}<div class=t1 style="margin-top:22px;font-size:13.5px">${S.rang=='checked'?`A note is added and the ${span(S.gap)} start again.`:S.rang=='stop'?'Silenced for now. It rings again at '+T(at+30)+', then every 30 min for 3 h, until you tap Checked or log something.':'Waiting for your tap.'}</div></div>`};
+document.body.onclick=e=>{const q=e.target.closest('[data-a]');if(!q)return;const a=q.dataset.a;if(a=='on')S.on=!S.on;if(a=='minus')S.gap=Math.max(60,S.gap-30);if(a=='plus')S.gap=Math.min(720,S.gap+30);S.rang=a=='checked'||a=='stop'?a:'';draw()};
+if(location.hash=='#shot')S.rang='checked';draw();
+})()</script></body></html>
