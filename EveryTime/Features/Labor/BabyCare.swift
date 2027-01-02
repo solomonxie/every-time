@@ -380,7 +380,7 @@ struct CareEditor: View {
     var activityNames: [LaborEvent.ActivityName] = []
     @Environment(\.dismiss) private var dismiss
 
-    @State private var fit: CGFloat = 520
+    @State private var fit: CGFloat = 340
     @State private var saved: LaborEvent?
     @State private var isDeleted = false
 
@@ -428,14 +428,17 @@ struct CareEditor: View {
                     EmptyView()
                 }
                 Section {
-                    TextField("Add a note", text: Binding(get: { event.note ?? "" }, set: { event.note = $0.isEmpty ? nil : $0 }), axis: .vertical)
-                        .lineLimit(1...5)
-                }
-                Section {
-                    Button("Delete activity", role: .destructive) { isDeleted = true; delete(); dismiss() }.frame(maxWidth: .infinity)
+                    HStack {
+                        TextField("Add a note", text: Binding(get: { event.note ?? "" }, set: { event.note = $0.isEmpty ? nil : $0 }), axis: .vertical)
+                            .lineLimit(1...5)
+                        Button("Delete activity", systemImage: "trash", role: .destructive) { isDeleted = true; delete(); dismiss() }
+                            .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(.red)
+                            .frame(minWidth: 44, minHeight: 32)
+                    }
                 }
             }
             .reportsContentHeight($fit)
+            .scrollBounceBehavior(.basedOnSize)
             .navigationTitle(typeTitle)
             .navigationBarTitleDisplayMode(.inline)
             .onAppear { if saved == nil { saved = event } }

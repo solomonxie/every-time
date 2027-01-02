@@ -54,36 +54,44 @@ struct DiaperFields: View {
 
     var body: some View {
         Section {
-            HStack(spacing: 8) {
-                noneCell(isOn: !event.wets) { event.setPee(nil) }
-                ForEach(LaborEvent.PeeAmount.allCases, id: \.self) { amount in
-                    cell(amount.title, isOn: event.wets && event.pee == amount) { event.setPee(amount) } icon: { PeeLevel(amount: amount) }
-                }
-            }
-            .plainRow()
-        } header: { Text("Pee") }
-        Section {
-            HStack(spacing: 8) {
-                noneCell(isOn: !event.dirties) { event.setPoop(nil) }
-                ForEach(LaborEvent.Texture.allCases, id: \.self) { texture in
-                    cell(texture.title, isOn: event.dirties && event.texture == texture) { event.setPoop(texture) } icon: {
-                        Image(texture.art).resizable().scaledToFit()
+            VStack(alignment: .leading, spacing: 8) {
+                row("Pee") {
+                    noneCell(isOn: !event.wets) { event.setPee(nil) }
+                    ForEach(LaborEvent.PeeAmount.allCases, id: \.self) { amount in
+                        cell(amount.title, isOn: event.wets && event.pee == amount) { event.setPee(amount) } icon: { PeeLevel(amount: amount) }
                     }
                 }
+                row("Poop") {
+                    noneCell(isOn: !event.dirties) { event.setPoop(nil) }
+                    ForEach(LaborEvent.Texture.allCases, id: \.self) { texture in
+                        cell(texture.title, isOn: event.dirties && event.texture == texture) { event.setPoop(texture) } icon: {
+                            Image(texture.art).resizable().scaledToFit()
+                        }
+                    }
+                }
+                Group {
+                    row("Colour") { ForEach(LaborEvent.Stool.allCases, id: \.self) { swatch($0) } }
+                    Text(stoolNote)
+                        .font(.caption.weight(needsDoctor ? .semibold : .regular))
+                        .foregroundStyle(needsDoctor ? Color.red : .secondary)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .padding(.leading, Self.label + 6)
+                }
+                .opacity(event.dirties ? 1 : 0.35)
             }
-            .plainRow()
-        } header: { Text("Poop") }
-        Section {
-            VStack(alignment: .leading, spacing: 7) {
-                HStack(spacing: 6) { ForEach(LaborEvent.Stool.allCases, id: \.self) { swatch($0) } }
-                Text(stoolNote)
-                    .font(.footnote.weight(needsDoctor ? .semibold : .regular))
-                    .foregroundStyle(needsDoctor ? Color.red : .secondary)
-                    .lineLimit(1).minimumScaleFactor(0.7)
-            }
-            .opacity(event.dirties ? 1 : 0.35)
-            .plainRow()
-        } header: { Text("Poop colour (optional)") }
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+        }
+    }
+
+    private static let label: CGFloat = 50
+
+    private func row<Cells: View>(_ title: String, @ViewBuilder cells: () -> Cells) -> some View {
+        HStack(spacing: 6) {
+            Text(title).font(.subheadline.weight(.medium)).lineLimit(1).minimumScaleFactor(0.6)
+                .frame(width: Self.label, alignment: .leading)
+            cells()
+        }
     }
 
     private var needsDoctor: Bool { event.stoolNeedsDoctor(day: day) }
@@ -96,12 +104,12 @@ struct DiaperFields: View {
     private func cell<Icon: View>(_ title: String, isOn: Bool, tint: Color = .accentColor, action: @escaping () -> Void,
                                   @ViewBuilder icon: () -> Icon) -> some View {
         Button(action: action) {
-            VStack(spacing: 5) {
-                icon().frame(height: 28)
-                Text(title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            VStack(spacing: 3) {
+                icon().frame(height: 24)
+                Text(title).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
             }
             .padding(.horizontal, 4)
-            .frame(maxWidth: .infinity, minHeight: 68)
+            .frame(maxWidth: .infinity, minHeight: 56)
             .choiceBackground(isOn: isOn, tint: tint)
         }
         .buttonStyle(.plain)
@@ -112,9 +120,9 @@ struct DiaperFields: View {
     private func swatch(_ stool: LaborEvent.Stool) -> some View {
         let isOn = event.dirties && event.stool == stool
         return Button { event.toggleStool(stool) } label: {
-            Circle().fill(stool.swatch).frame(width: 28, height: 28)
+            Circle().fill(stool.swatch).frame(width: 24, height: 24)
                 .overlay(Circle().stroke(Color.gray.opacity(0.5), lineWidth: 1))
-                .frame(maxWidth: .infinity, minHeight: 52)
+                .frame(maxWidth: .infinity, minHeight: 44)
                 .choiceBackground(isOn: isOn, tint: stool.alwaysFlagged ? .red : .accentColor, fill: stool.alwaysFlagged ? .red : .gray)
         }
         .buttonStyle(.plain)
@@ -135,14 +143,10 @@ struct DiaperFields: View {
 }
 
 private extension View {
-    func plainRow() -> some View {
-        listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-    }
-
     func choiceBackground(isOn: Bool, tint: Color, fill: Color = .gray) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         return background(isOn ? tint.opacity(0.25) : fill.opacity(0.16), in: shape)
-            .overlay { if isOn { shape.strokeBorder(tint, lineWidth: 2.5) } }
+            .overlay { if isOn { shape.strokeBorder(tint, lineWidth: 2) } }
             .contentShape(shape)
     }
 }
@@ -173,7 +177,7 @@ struct PeeLevel: View {
         DropShape().fill(.yellow)
             .mask(alignment: .bottom) { GeometryReader { g in Rectangle().frame(height: g.size.height * level).frame(maxHeight: .infinity, alignment: .bottom) } }
             .overlay { DropShape().stroke(.yellow, lineWidth: 1.8) }
-            .frame(width: 18, height: 25)
+            .frame(width: 16, height: 22)
     }
 }
 

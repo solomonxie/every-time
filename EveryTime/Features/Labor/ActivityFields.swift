@@ -70,11 +70,10 @@ struct ActivityFields: View {
         Section {
             PastTimePicker("Starts", selection: $event.time)
             if event.level != nil {
-                DatePicker("Ends", selection: Binding(get: { event.endMinute }, set: { event.setEnd(clock: $0) }), displayedComponents: .hourAndMinute)
+                DatePicker("Ends · " + LaborAnalysis.span(Double(event.level ?? 0) * 60), selection: Binding(get: { event.endMinute }, set: { event.setEnd(clock: $0) }), displayedComponents: .hourAndMinute)
             } else {
                 LabeledContent("Ends") { Button("Set") { event.level = 30 }.buttonStyle(.borderless) }
             }
-            LabeledContent("Length", value: event.level.map { LaborAnalysis.span(Double($0) * 60) } ?? "Not set")
             FlowLayout(spacing: 8) {
                 ForEach(Self.lengths, id: \.self) { minutes in
                     chip(minutes.map { LaborAnalysis.span(Double($0) * 60) } ?? "None", isOn: event.level == minutes) { event.level = minutes }
