@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><style>
+.ph{padding-top:30px;user-select:none}.t0{font-size:15px;font-weight:700}.t1{font-size:12px;color:var(--mut);line-height:1.35;margin-top:3px}
+.sh{position:absolute;left:0;right:0;bottom:0;height:640px;background:#1c1c24;border-radius:28px 28px 0 0;padding:14px 18px}
+.nv{display:flex;justify-content:space-between;font-size:16px;margin-bottom:12px}.nv b{flex:1;text-align:center;padding-left:42px}.nv i{font-style:normal;color:#60a5fa;font-weight:600}
+.rw{display:flex;justify-content:space-between;align-items:center;background:#282832;border-radius:14px;padding:0 14px;height:46px;font-size:15px}.rw span{background:#3a3a46;border-radius:8px;padding:5px 9px;font-size:14px}.rw.m{color:#8b8b98;margin-top:14px}
+.g{display:grid;gap:8px;grid-template-columns:repeat(4,1fr)}.l{font-size:15px;font-weight:600;margin:18px 0 8px}.l small{font-weight:400;font-size:12.5px;color:#9a9aa8}
+.x{background:#2d2d38;border-radius:16px;font-size:14px;font-weight:600;cursor:pointer;border:2.5px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;height:68px}
+.x.on{border-color:#3b82f6;background:rgba(59,130,246,.25)}.x em{font-style:normal;line-height:28px;height:28px}.x em svg{vertical-align:middle}.x.no{color:#9a9aa8}.x.no.on{border-color:#6b6b7a;background:#34343f}.g.seven{grid-template-columns:repeat(7,1fr);gap:6px}
+.x u{width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.35)}.x.c{height:52px;border-radius:14px}.x.dr{background:rgba(220,38,38,.16)}.x.dr.on{background:rgba(220,38,38,.35);border-color:#f87171}
+.off{opacity:.35}.nt{height:20px;font-size:12.5px;color:#9a9aa8;margin-top:7px}.nt.r{color:#f87171;font-weight:600}
+.del{color:#f87171;text-align:center;font-size:15px;position:absolute;left:0;right:0;bottom:24px}
+</style></head><body><script>(()=>{
+// Clickable. Type comes from the two rows: pee, poop, both, or dry when both are None.
+const C=[['Black','#121722'],['Dark green','#365414'],['Green','#84cc16'],['Brown','#92400e'],['Yellow','#facc15'],['Red','#dc2626',1],['White','#e5e5e5',1]];
+const NO='<svg width=20 height=20 viewBox="0 0 20 20" fill=none stroke="#7c7c8a" stroke-width=1.6 style="vertical-align:middle"><circle cx=10 cy=10 r=7.5 /><path d="M4.7 4.7l10.6 10.6"/></svg>';
+const svg=(b,w=38)=>`<svg width=${w} height=28 viewBox="0 0 ${w} 28">${b}</svg>`,Y='#facc15',B='#a8683a',D='#7c4a25';
+const drop=(x,y,k,f=Y)=>`<path transform="translate(${x} ${y}) scale(${k})" d="M0-10C4-4 7-0.500 7 3.500A7 7 0 0 1-7 3.500C-7-0.500-4-4 0-10z" fill="${f}"/>`;
+const DI='M3 6h32v3c0 9-6 14-12 16-2 .700-6 .700-8 0C9 23 3 18 3 9z';let uid=0;
+const wet=h=>{const i='c'+uid++;return svg(`<clipPath id=${i}><path d="${DI}"/></clipPath><path d="${DI}" fill="#565664"/><rect x=0 y=${26-h} width=38 height=${h} fill="${Y}" clip-path="url(#${i})"/><rect x=1 y=3 width=36 height=5 rx=2 fill="#d4d4dc"/>`)};
+const one=h=>{const i='c'+uid++,p='M19 2C24 10 28 13 28 18A9 9 0 0 1 10 18C10 13 14 10 19 2z';return svg(`<clipPath id=${i}><path d="${p}"/></clipPath><rect y=${27-h} width=38 height=${h} fill="${Y}" clip-path="url(#${i})"/><path d="${p}" fill=none stroke="${Y}" stroke-width=1.800 />`)};
+const PEE={
+ drops:()=>[svg(drop(19,15,.9)),svg(drop(12,15,.9)+drop(26,15,.9)),svg(drop(7,15,.85)+drop(19,15,.85)+drop(31,15,.85))],
+ diaper:()=>[wet(6),wet(12),wet(20)],
+ level:()=>[one(7),one(14),one(25)]};
+const POO={
+ Runny:svg(`<path d="M5 19c-3-3 1-6 5-5 1-4 7-5 10-2 4-3 9-1 9 2 5-1 7 4 3 6 1 3-4 5-7 3-3 3-9 3-11 0-4 2-9 0-9-4z" fill="${B}"/><circle cx=6 cy=9 r=1.800 fill="${B}"/><circle cx=32 cy=9 r=2.200 fill="${B}"/><path d="M13 16c3-2 7-2 9-1" stroke="#d09a6c" stroke-width=1.600 fill=none stroke-linecap=round />`),
+ Soft:svg(`<path d="M19 2c4 1 6 4 4 7 4 0 6 4 4 7 5 0 6 9 0 9H11c-6 0-5-9 0-9-2-3 0-7 4-7 3 0 5-3 4-7z" fill="${B}"/><path d="M13 16.500h11M15.500 9.500h6" stroke="${D}" stroke-width=1.500 stroke-linecap=round />`),
+ Firm:svg(`<g fill="${B}" stroke="${D}" stroke-width=1.200><ellipse cx=12 cy=19 rx=6.500 ry=5.500 /><ellipse cx=26 cy=19 rx=6.500 ry=5.500 /><ellipse cx=19 cy=10 rx=6.500 ry=5.500 /></g>`)};
+function phone(t,s,S){const el=document.createElement('div');el.className='ph dark';document.body.append(el);
+ const b=(a,v,i,on,c='')=>`<div class="x ${c} ${on?'on':''}" data-a="${a}:${v}">${i}${v}</div>`;
+ const draw=()=>{const pee=S.pee!='None',poop=S.tex!='None',type=pee&&poop?'Pee and poop':pee?'Pee':poop?'Poop':'Dry',d=poop&&C.find(c=>c[0]==S.col);
+ el.innerHTML=`<div class=t0>${t}</div><div class=t1>${s}</div><div class=sh><div class=nv><b>${type}</b><i>Done</i></div><div class=rw>When<span>Today, 5:10 PM</span></div>
+ <div class=l>Pee</div><div class=g>${b('pee','None',`<em>${NO}</em>`,S.pee=='None','no')+PEE[S.style]().map((i,n)=>{const v=['Little','Normal','Lots'][n];return b('pee',v,`<em>${i}</em>`,S.pee==v)}).join('')}</div>
+ <div class=l>Poop</div><div class=g>${[['None',NO],['Runny',POO.Runny],['Soft',POO.Soft],['Firm',POO.Firm]].map(([v,i])=>b('tex',v,`<em style="font-size:20px">${i}</em>`,S.tex==v,v=='None'?'no':'')).join('')}</div>
+ <div class="${poop?'':'off'}"><div class=l>Poop colour <small>optional</small></div><div class="g seven">${C.map(([v,h,r])=>`<div class="x c ${r?'dr':''} ${poop&&S.col==v?'on':''}" data-a="col:${v}" title="${v}"><u style="background:${h}"></u></div>`).join('')}</div><div class="nt ${d&&d[2]?'r':''}">${d?d[2]?d[0]+' · tell the doctor':d[0]+' · normal':'Red or white: tell the doctor.'}</div></div>
+ <div class="rw m">Add a note</div><div class=del>Delete activity</div></div>`};
+ el.onclick=e=>{const q=e.target.closest('[data-a]');if(!q)return;const[a,v]=q.dataset.a.split(':');
+  if(a=='col'){S.col=S.col==v?'':v;if(S.tex=='None')S.tex='Soft'}else S[a]=v;if(S.tex=='None')S.col='';draw()};draw()}
+phone('A · Diaper fills up','The same diaper as the app icon, wetter for a bigger amount.',{style:'diaper',pee:'Normal',tex:'None',col:''});
+phone('B · One, two, three drops','Count the drops. The same yellow drop as the history list.',{style:'drops',pee:'Normal',tex:'Soft',col:'Yellow'});
+phone('C · A drop that fills','One drop, filled low, half or full.',{style:'level',pee:'Lots',tex:'Runny',col:'Green'});
+})()</script></body></html>

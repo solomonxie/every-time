@@ -245,7 +245,7 @@ struct LaborView: View {
     /// Logged right away; the sheet only adds details.
     private func addCare(_ new: LaborEvent) {
         var event = new
-        if event.kind == .diaper, event.diaper == nil { event.diaper = .wet }
+        if event.kind == .diaper, event.diaper == nil { event.setPee(.normal) }
         events.append(event)
         tallies += 1
         editingCare = (event, true)

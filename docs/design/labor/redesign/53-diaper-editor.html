@@ -1,0 +1,48 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=c.css><style>
+.ph{padding-top:30px;user-select:none}.t0{font-size:15px;font-weight:700}.t1{font-size:12px;color:var(--mut);line-height:1.35;margin-top:3px}
+.sh{position:absolute;left:0;right:0;bottom:0;height:720px;background:#1c1c24;border-radius:28px 28px 0 0;padding:14px 18px}
+.nv{display:flex;justify-content:space-between;font-size:16px;margin-bottom:12px}.nv b{flex:1;text-align:center;padding-left:42px}.nv i{font-style:normal;color:#60a5fa;font-weight:600}
+.rw{display:flex;justify-content:space-between;align-items:center;background:#282832;border-radius:14px;padding:0 14px;height:46px;font-size:15px}.rw span{background:#3a3a46;border-radius:8px;padding:5px 9px;font-size:14px}.rw.m{color:#8b8b98}
+.g{display:grid;gap:8px}.l{font-size:12.5px;color:#9a9aa8;margin:14px 0 7px;display:flex;justify-content:space-between}
+.x{background:#2d2d38;border-radius:16px;text-align:center;font-size:15px;font-weight:600;cursor:pointer;border:2.5px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:48px}
+.x.on{border-color:#3b82f6;background:rgba(59,130,246,.25)}.x em{font-style:normal;font-size:28px;line-height:1}
+.x u{width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.35);display:block}.x.c{height:68px;font-size:12px}.x.dr{background:rgba(220,38,38,.16)}.x.dr.on{background:rgba(220,38,38,.35);border-color:#f87171}
+.off{opacity:.38}.nt{height:20px;font-size:12.5px;color:#9a9aa8;margin-top:7px}.nt.r{color:#f87171;font-weight:600}
+.del{color:#f87171;text-align:center;font-size:15px;position:absolute;left:0;right:0;bottom:24px}
+.pn{height:292px}.h{height:42px;flex-direction:row;font-size:16px}.ch{display:flex;gap:8px;height:36px;margin:14px 0 4px}.ch span{background:#3a3a46;border-radius:99px;padding:8px 13px;font-size:13.5px;cursor:pointer}.q{font-size:22px;font-weight:700;margin:10px 0 14px}
+</style></head><body><script>(()=>{
+// Clickable. Same choices as the app: pee/poop/both, pee amount, stool colour, texture.
+const C=[['Black','#121722'],['Dark green','#365414'],['Green','#84cc16'],['Brown','#92400e'],['Yellow','#facc15'],['Red','#dc2626',1],['White','#e5e5e5',1]];
+const A=['Little','Normal','Lots'],X=['Runny','Soft','Firm'];
+function phone(t,s,view,st){const S=Object.assign({pee:0,poop:0,amt:'',col:'',tex:'',touched:0,tab:'Poop',step:0},st),el=document.createElement('div');el.className='ph dark';document.body.append(el);
+ const draw=()=>{el.innerHTML=`<div class=t0>${t}</div><div class=t1>${s}</div><div class=sh><div class=nv><b>Diaper</b><i>Done</i></div>${view(S)}<div class=del>Delete activity</div></div>`};
+ el.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const[a,v]=b.dataset.a.split(':');
+  const poopOn=()=>{if(!S.touched)S.pee=0;S.poop=1;S.touched=1};
+  if(a=='set'){S.pee=v!='Poop';S.poop=v!='Pee';S.touched=1;S.tab=v=='Pee'?'Pee':'Poop';S.step=v=='Pee'?1:2}
+  if(a=='tog'){S[v]=S[v]&&S.touched?0:1;if(!S.touched){S.pee=v=='pee';S.poop=v=='poop'}S.touched=1}
+  if(a=='amt'){S.amt=S.amt==v?'':v;S.pee=1;S.touched=1;if(S.step)S.step=S.poop?2:4}
+  if(a=='col'){S.col=S.col==v?'':v;poopOn();if(S.step)S.step=3}
+  if(a=='tex'){S.tex=S.tex==v?'':v;poopOn();if(S.step)S.step=4}
+  if(a=='tab')S.tab=v;if(a=='step')S.step=+v;draw()};draw()}
+const when='<div class=rw>When<span>Today, 5:10 PM</span></div>',note='<div class="rw m" style="margin-top:14px">Add a note</div>';
+const kind=S=>S.pee&&S.poop?'Both':S.poop?'Poop':'Pee';
+const btn=(a,v,on,x='',c='')=>`<div class="x ${c} ${on?'on':''}" data-a="${a}:${v}">${x||v}</div>`;
+const three=S=>`<div class=g style="grid-template-columns:repeat(3,1fr);margin-top:12px">`+[['Pee','💧'],['Poop','💩'],['Both','💧💩']].map(([v,i])=>btn('set',v,kind(S)==v,`<em>${i}</em>${v}`,'k')).join('')+'</div>';
+const row=(a,list,cur,c='')=>`<div class=g style="grid-template-columns:repeat(${list.length},1fr)">${list.map(v=>btn(a,v,cur==v,'',c)).join('')}</div>`;
+const cols=(S,n=4)=>`<div class=g style="grid-template-columns:repeat(${n},1fr)">${C.map(([v,h,d])=>btn('col',v,S.col==v,`<u style="background:${h}"></u>${v}`,'c'+(d?' dr':''))).join('')}</div>`;
+const nt=S=>{const d=C.find(c=>c[0]==S.col);return `<div class="nt ${d&&d[2]?'r':''}">${!d?'Red or white: tell the doctor.':d[2]?d[0]+' stool: tell the doctor.':'Normal.'}</div>`};
+const sk='<style>.k{height:82px!important}</style>';
+phone('A · Everything in place','All choices are always there, so nothing moves. Parts that don\'t apply are dimmed; tapping one turns it on.',
+ S=>sk+when+three(S)+`<div class="${S.pee?'':'off'}"><div class=l>Pee amount</div>${row('amt',A,S.amt)}</div><div class="${S.poop?'':'off'}"><div class=l>Poop colour</div>${cols(S)}${nt(S)}<div class=l style="margin-top:6px">Texture</div>${row('tex',X,S.tex)}</div>`+note,{poop:1,touched:1,col:'Yellow',tex:'Soft'});
+phone('B · One panel that swaps','Bigger buttons. The panel stays the same size and swaps between pee and poop details.',
+ S=>{const tab=S.pee&&S.poop?S.tab:kind(S);return when+three(S)+`<div style="height:46px;margin-top:12px">${S.pee&&S.poop?`<div class=g style="grid-template-columns:1fr 1fr">${btn('tab','Pee',tab=='Pee','Pee details','h')}${btn('tab','Poop',tab=='Poop','Poop details','h')}</div>`:''}</div><div class=pn>${tab=='Pee'?`<div class=l>Amount</div><div class=g style="grid-template-columns:repeat(3,1fr)">${A.map((v,i)=>btn('amt',v,S.amt==v,`<em style="font-size:${18+i*9}px">💧</em>${v}`,'big1')).join('')}</div><style>.big1{height:110px}</style>`:`<div class=l>Colour</div>${cols(S)}${nt(S)}<div class=l style="margin-top:6px">Texture</div>${row('tex',X,S.tex)}`}</div>`+note},{pee:1,poop:1,touched:1,tab:'Poop',col:'Green'});
+phone('C · Two columns','Pee on the left, poop on the right. Tap anything in a column and that side counts. No "Both" button needed.',
+ S=>{const c=(k,h,b)=>`<div style="background:${S[k]?'rgba(59,130,246,.10)':'#23232c'};border-radius:20px;padding:8px" class=g>${h}${b}</div>`;
+ return when+`<div class=g style="grid-template-columns:2fr 3fr;margin-top:12px;height:420px">${c('pee',btn('tog','pee',S.pee,'<em>💧</em>Pee','k'),A.map(v=>btn('amt',v,S.amt==v)).join(''))}${c('poop',btn('tog','poop',S.poop,'<em>💩</em>Poop','k'),`<div class="g sm" style="grid-template-columns:repeat(3,1fr)">${C.map(([v,h,d])=>btn('col',v,S.col==v,`<u style="background:${h}"></u>${v}`,'c'+(d?' dr':''))).join('')}</div>`+row('tex',X,S.tex))}</div>`+nt(S)+note},{pee:1,poop:1,touched:1,amt:'Normal',col:'Yellow'});
+phone('D · One question at a time','Very large buttons, moves on by itself. Done works at any step. More taps, and you can\'t see everything at once.',
+ S=>{const steps=['What was it?','How much pee?','What colour?','Texture?','All set'],done=[S.touched&&[kind(S),0],S.pee&&S.amt&&[S.amt,1],S.poop&&S.col&&[S.col,2],S.poop&&S.tex&&[S.tex,3]].filter(Boolean);
+ const big=(a,l,cur)=>`<div class=g>${l.map(([v,i])=>btn(a,v,cur==v,`${i} ${v}`,'huge')).join('')}</div><style>.huge{height:88px;font-size:20px}</style>`;
+ const skip=n=>`<div class=x data-a="step:${n}" style="margin-top:12px;background:none;color:#60a5fa">Skip</div>`;
+ const b=[()=>big('set',[['Pee','💧'],['Poop','💩'],['Both','💧💩']],S.touched?kind(S):''),()=>big('amt',A.map(v=>[v,'💧']),S.amt)+skip(S.poop?2:4),()=>cols(S,3)+nt(S)+skip(3),()=>big('tex',X.map(v=>[v,'']),S.tex)+skip(4),()=>note];
+ return when+`<div class=ch>${done.map(([x,n])=>`<span data-a="step:${n}">${x}</span>`).join('')}</div><div class=q>${steps[S.step]}</div>`+b[S.step]()},{poop:1,touched:1,step:2});
+})()</script></body></html>

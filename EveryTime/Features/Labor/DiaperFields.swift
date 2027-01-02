@@ -23,79 +23,172 @@ extension LaborEvent {
     }
 }
 
-/// Pee / poop / both, then the details that belong to each.
+extension LaborEvent {
+    /// Nil is none. The two amounts decide pee, poop, both or dry.
+    mutating func setPee(_ amount: PeeAmount?) {
+        let poop = dirties
+        pee = amount
+        diaper = amount == nil ? (poop ? .dirty : .dry) : (poop ? .both : .wet)
+    }
+
+    mutating func setPoop(_ new: Texture?) {
+        let pees = wets
+        texture = new
+        if new == nil { stool = nil }
+        diaper = new == nil ? (pees ? .wet : .dry) : (pees ? .both : .dirty)
+    }
+
+    /// A second tap clears it; a colour alone means soft poop.
+    mutating func toggleStool(_ new: Stool) {
+        if !dirties { setPoop(.soft) }
+        stool = stool == new ? nil : new
+    }
+
+    var diaperTitle: String? { diaper == .both ? "Pee and poop" : diaper?.title }
+}
+
+/// Every choice stays in place, so nothing moves under the finger (mock 55 C).
 struct DiaperFields: View {
     @Binding var event: LaborEvent
     let day: Int?
 
-    private static let normal: [LaborEvent.Stool] = [.black, .darkGreen, .green, .brown, .yellow]
-    private static let abnormal: [LaborEvent.Stool] = [.red, .white]
-
     var body: some View {
         Section {
-            Picker("What was it", selection: Binding(get: { event.diaper ?? .wet }, set: { event.diaper = $0 })) {
-                ForEach([LaborEvent.Diaper.wet, .dirty, .both], id: \.self) { Text($0.title).tag($0) }
+            HStack(spacing: 8) {
+                noneCell(isOn: !event.wets) { event.setPee(nil) }
+                ForEach(LaborEvent.PeeAmount.allCases, id: \.self) { amount in
+                    cell(amount.title, isOn: event.wets && event.pee == amount) { event.setPee(amount) } icon: { PeeLevel(amount: amount) }
+                }
             }
-            .pickerStyle(.segmented)
+            .plainRow()
+        } header: { Text("Pee") }
+        Section {
+            HStack(spacing: 8) {
+                noneCell(isOn: !event.dirties) { event.setPoop(nil) }
+                ForEach(LaborEvent.Texture.allCases, id: \.self) { texture in
+                    cell(texture.title, isOn: event.dirties && event.texture == texture) { event.setPoop(texture) } icon: {
+                        Image(texture.art).resizable().scaledToFit()
+                    }
+                }
+            }
+            .plainRow()
+        } header: { Text("Poop") }
+        Section {
+            VStack(alignment: .leading, spacing: 7) {
+                HStack(spacing: 6) { ForEach(LaborEvent.Stool.allCases, id: \.self) { swatch($0) } }
+                Text(stoolNote)
+                    .font(.footnote.weight(needsDoctor ? .semibold : .regular))
+                    .foregroundStyle(needsDoctor ? Color.red : .secondary)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .opacity(event.dirties ? 1 : 0.35)
+            .plainRow()
+        } header: { Text("Poop colour (optional)") }
+    }
+
+    private var needsDoctor: Bool { event.stoolNeedsDoctor(day: day) }
+
+    private func noneCell(isOn: Bool, action: @escaping () -> Void) -> some View {
+        cell("None", isOn: isOn, tint: .gray, action: action) { Image(systemName: "nosign").font(.system(size: 17)).foregroundStyle(.secondary) }
+            .foregroundStyle(.secondary)
+    }
+
+    private func cell<Icon: View>(_ title: String, isOn: Bool, tint: Color = .accentColor, action: @escaping () -> Void,
+                                  @ViewBuilder icon: () -> Icon) -> some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                icon().frame(height: 28)
+                Text(title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .padding(.horizontal, 4)
+            .frame(maxWidth: .infinity, minHeight: 68)
+            .choiceBackground(isOn: isOn, tint: tint)
         }
-        if event.wets {
-            Section("Pee amount") {
-                Picker("Pee amount", selection: $event.pee) {
-                    ForEach(LaborEvent.PeeAmount.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-            }
-        }
-        if event.dirties {
-            Section {
-                HStack(alignment: .top, spacing: 0) {
-                    HStack(spacing: 8) { ForEach(Self.normal, id: \.self) { swatch($0) } }
-                    Rectangle().fill(Color.gray).frame(width: 2, height: 52).clipShape(Capsule()).padding(.horizontal, 10)
-                    HStack(spacing: 8) { ForEach(Self.abnormal, id: \.self) { swatch($0) } }
-                }
-                HStack {
-                    Text("Normal").font(.caption2).foregroundStyle(.secondary)
-                    Spacer()
-                    Text("Tell the doctor").font(.caption2).foregroundStyle(.red)
-                }
-            } header: {
-                Text("Stool colour")
-            } footer: {
-                if let note = stoolNote { Text(note).foregroundStyle(event.stoolNeedsDoctor(day: day) ? Color.red : Color.secondary) }
-            }
-            Section("Texture") {
-                Picker("Texture", selection: $event.texture) {
-                    ForEach(LaborEvent.Texture.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-            }
-        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private func swatch(_ stool: LaborEvent.Stool) -> some View {
-        Button { event.stool = event.stool == stool ? nil : stool } label: {
-            VStack(spacing: 2) {
-                Circle().fill(stool.swatch).frame(width: 34, height: 34)
-                    .overlay(Circle().stroke(Color.gray.opacity(0.4), lineWidth: 1))
-                    .overlay { if event.stool == stool { Circle().stroke(Color.accentColor, lineWidth: 3).padding(-3) } }
-                Text(stool.ageNote ?? " ").font(.system(size: 9)).foregroundStyle(.secondary)
-            }
+        let isOn = event.dirties && event.stool == stool
+        return Button { event.toggleStool(stool) } label: {
+            Circle().fill(stool.swatch).frame(width: 28, height: 28)
+                .overlay(Circle().stroke(Color.gray.opacity(0.5), lineWidth: 1))
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .choiceBackground(isOn: isOn, tint: stool.alwaysFlagged ? .red : .accentColor, fill: stool.alwaysFlagged ? .red : .gray)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(stool.title)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
-    private var stoolNote: String? {
-        guard let stool = event.stool else { return nil }
-        if stool.alwaysFlagged { return "\(stool.title) stool: tell the doctor." }
-        if let day, !stool.isNormal(day: day) { return "\(stool.title) stool at day \(day) is not expected: tell the doctor." }
+    private var stoolNote: String {
+        guard event.dirties, let stool = event.stool else { return "Red or white: tell the doctor" }
+        if stool.alwaysFlagged { return "\(stool.title) · tell the doctor" }
+        if let day, !stool.isNormal(day: day) { return "\(stool.title) · not expected at day \(day), tell the doctor" }
         return switch stool {
-        case .black: "Normal in the first days (meconium)."
-        case .darkGreen, .green: "Normal while it turns from black to yellow."
-        default: "Normal."
+        case .black: "Black · normal in the first days"
+        case .darkGreen, .green: "\(stool.title) · normal while it turns yellow"
+        default: "\(stool.title) · normal"
         }
+    }
+}
+
+private extension View {
+    func plainRow() -> some View {
+        listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+    }
+
+    func choiceBackground(isOn: Bool, tint: Color, fill: Color = .gray) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return background(isOn ? tint.opacity(0.25) : fill.opacity(0.16), in: shape)
+            .overlay { if isOn { shape.strokeBorder(tint, lineWidth: 2.5) } }
+            .contentShape(shape)
+    }
+}
+
+private extension LaborEvent.Texture {
+    var art: String {
+        switch self {
+        case .runny: "PoopRunny"
+        case .soft: "PoopSoft"
+        case .firm: "PoopFirm"
+        }
+    }
+}
+
+/// One drop, filled low, half or full.
+struct PeeLevel: View {
+    let amount: LaborEvent.PeeAmount
+
+    private var level: CGFloat {
+        switch amount {
+        case .little: 0.22
+        case .normal: 0.52
+        case .lots: 1
+        }
+    }
+
+    var body: some View {
+        DropShape().fill(.yellow)
+            .mask(alignment: .bottom) { GeometryReader { g in Rectangle().frame(height: g.size.height * level).frame(maxHeight: .infinity, alignment: .bottom) } }
+            .overlay { DropShape().stroke(.yellow, lineWidth: 1.8) }
+            .frame(width: 18, height: 25)
+    }
+}
+
+private struct DropShape: Shape {
+    func path(in r: CGRect) -> Path {
+        let radius = r.width / 2, cy = r.maxY - radius
+        var p = Path()
+        p.move(to: CGPoint(x: r.midX, y: r.minY))
+        p.addCurve(to: CGPoint(x: r.maxX, y: cy), control1: CGPoint(x: r.midX + radius * 0.55, y: r.minY + r.height * 0.32),
+                   control2: CGPoint(x: r.maxX, y: cy - radius * 0.55))
+        p.addArc(center: CGPoint(x: r.midX, y: cy), radius: radius, startAngle: .zero, endAngle: .degrees(180), clockwise: false)
+        p.addCurve(to: CGPoint(x: r.midX, y: r.minY), control1: CGPoint(x: r.minX, y: cy - radius * 0.55),
+                   control2: CGPoint(x: r.midX - radius * 0.55, y: r.minY + r.height * 0.32))
+        p.closeSubpath()
+        return p
     }
 }
 
@@ -113,6 +206,7 @@ extension LaborEvent {
         guard kind == .diaper || kind == .wet || kind == .dirty else { return nil }
         switch (wets, dirties) {
         case (true, true): return nil
+        case (false, false): return nil
         case (false, true): return .emoji("💩")
         default: return diaper == nil && kind == .diaper ? nil : .pee
         }

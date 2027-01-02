@@ -455,6 +455,7 @@ struct CareEditor: View {
 
     private var typeTitle: String {
         if event.kind == .activity, !activityName.isEmpty { return activityName }
+        if event.kind == .diaper, let title = event.diaperTitle { return title }
         let stage = birth.map { BabyStage.at(event.time, birth: $0) }
         return stage?.types.first { $0.kind == event.kind && $0.name == nil }?.title ?? event.kind.tileTitle
     }

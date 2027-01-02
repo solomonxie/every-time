@@ -148,15 +148,6 @@ struct LaborEvent: Identifiable, Codable, Hashable {
         var alwaysFlagged: Bool { self == .red || self == .white }
 
         func isNormal(day: Int) -> Bool { normalDays.map { $0.contains(day) } ?? false }
-
-        /// Shown under the swatch; only the colours that depend on age.
-        var ageNote: String? {
-            switch self {
-            case .black: "day 1–3"
-            case .darkGreen, .green: "day 2–5"
-            default: nil
-            }
-        }
     }
 
     enum Feed: String, Codable, CaseIterable {
