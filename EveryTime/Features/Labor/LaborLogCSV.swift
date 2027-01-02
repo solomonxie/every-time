@@ -37,6 +37,8 @@ enum LaborLogCSV {
     /// What the row is beyond its kind; `apply` reads it back.
     static func details(_ e: LaborEvent) -> String {
         switch e.kind {
+        case .fed where e.feed == .solids:
+            return [e.foodTitle(), e.foodCaption?.lowercased()].compactMap { $0 }.joined(separator: " · ")
         case .fed:
             let amount = e.level.map { e.feed == .breast ? "\($0) min" : "\($0) ml" }
             return [e.feed?.title, amount, e.feed == .breast ? e.text : nil].compactMap { $0 }.joined(separator: " · ")
@@ -94,12 +96,13 @@ enum LaborLogCSV {
         }
         switch e.kind {
         case .fed:
-            e.feed = match(LaborEvent.Feed.self, \.title)
+            e.feed = match(LaborEvent.Feed.self, \.title) ?? (["solids", "water"].contains(parts.first?.lowercased()) ? .solids : nil)
             e.level = parts.lazy.compactMap { p -> Int? in
                 let bits = p.split(separator: " ")
                 return bits.count == 2 && ["min", "ml"].contains(bits[1].lowercased()) ? Int(bits[0]) : nil
             }.first
             if e.feed == .breast { e.text = parts.first { ["left", "right", "both"].contains($0.lowercased()) }?.capitalized }
+            if e.feed == .solids { applyFood(parts, to: &e) }
         case .diaper:
             e.diaper = match(LaborEvent.Diaper.self, \.title)
             e.pee = match(LaborEvent.PeeAmount.self, \.title)
@@ -111,6 +114,21 @@ enum LaborLogCSV {
         case .mood: e.level = LaborEvent.moods.firstIndex { $0.lowercased() == details.lowercased() }.map { $0 + 1 }
         default: e.text = details.isEmpty ? nil : details
         }
+    }
+
+    private static func applyFood(_ parts: [String], to e: inout LaborEvent) {
+        var names: [String] = []
+        for part in parts {
+            let word = part.lowercased()
+            if let eaten = LaborEvent.Eaten.allCases.first(where: { $0.title.lowercased() == word }) { e.eaten = eaten }
+            else if let liking = LaborEvent.Liking(rawValue: word) { e.liking = liking }
+            else if let reaction = LaborEvent.Reaction(rawValue: word) { e.reaction = reaction }
+            else if names.isEmpty, !["solids", LaborEvent.Feed.solids.title.lowercased()].contains(word), !word.hasSuffix(" ml") {
+                names = part.split(separator: ",").compactMap { BabyFood.clean(String($0)) }
+            }
+        }
+        e.foods = names.isEmpty ? nil : names
+        if !e.isWater { e.level = nil }
     }
 
     /// Rows not already in the log: same id, the same stage, or the same kind, minute and details count as there.

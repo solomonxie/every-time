@@ -92,7 +92,7 @@ enum CareAlarmPlan {
     }
 
     private static func feed(_ events: [LaborEvent], _ s: CareAlarmSettings, _ birth: Date?, _ now: Date, _ calendar: Calendar) -> Date? {
-        let feedTimes = events.filter { $0.kind == .fed }.map(\.time)
+        let feedTimes = events.filter(\.isFeed).map(\.time)
         guard let last = feedTimes.max() else { return nil }
         let newborn = isNewborn(birth, now)
         var due = last.addingTimeInterval(Double(max(minGap, s.feedGap)) * 60)

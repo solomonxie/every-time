@@ -92,7 +92,7 @@ struct LaborView: View {
         .sheet(item: Binding(get: { editingCare.map { CareEdit(event: $0.event, isNew: $0.isNew) } }, set: { if $0 == nil { editingCare = nil } })) { item in
             CareEditor(event: item.event, isNew: item.isNew, save: saveCare, delete: { delete([item.event.id]) }, author: item.isNew ? nil : joinMarks?.author(of: item.event.id),
                        birth: LaborAnalysis(profile: profile, now: .now).birth?.time,
-                       activityNames: LaborEvent.activityNames(in: events))
+                       activityNames: LaborEvent.activityNames(in: events), log: events, renameFood: { renameFood($0, to: $1) })
         }
         .sheet(item: Binding(get: { editingNote.map { CareEdit(event: $0.event, isNew: $0.isNew) } }, set: { if $0 == nil { editingNote = nil } })) { item in
             NoteEditor(event: item.event, isNew: item.isNew, save: saveCare, delete: { delete([item.event.id]) }, author: joinMarks?.author(of: item.event.id))
@@ -236,7 +236,7 @@ struct LaborView: View {
         var event = LaborEvent(kind: type.kind, time: .now)
         if let name = type.name { event.text = name }
         if type == .meal { event.feed = .solids; return event }
-        guard type.kind == .fed, let last = events.filter({ $0.kind == .fed && $0.feed != nil }).max(by: { $0.time < $1.time }) else { return event }
+        guard type.kind == .fed, let last = events.filter({ $0.isFeed && $0.feed != nil }).max(by: { $0.time < $1.time }) else { return event }
         event.feed = last.feed
         if last.feed == .breast { event.text = ["Left": "Right", "Right": "Left"][last.text ?? ""] }
         return event
@@ -253,7 +253,7 @@ struct LaborView: View {
 
     private func logCare(_ kind: LaborEvent.Kind) {
         var event = LaborEvent(kind: kind, time: .now)
-        if kind == .fed { event.feed = events.last { $0.kind == .fed && $0.feed != nil }?.feed }
+        if kind == .fed { event.feed = events.last { $0.isFeed && $0.feed != nil }?.feed }
         events.append(event)
         tallies += 1
         let owner = profile.id
@@ -322,6 +322,10 @@ struct LaborView: View {
         if kind.isCare { addCare(LaborEvent(kind: kind, time: .now)) }
         else if kind == .waters { asksFluid = true }
         else { add(kind) }
+    }
+
+    private func renameFood(_ old: String, to new: String) {
+        events = events.map { var event = $0; event.renameFood(old, to: new); return event }
     }
 
     private func saveCare(_ event: LaborEvent) {

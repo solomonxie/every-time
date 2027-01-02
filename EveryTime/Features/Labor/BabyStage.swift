@@ -42,7 +42,7 @@ enum BabyStage: Int, CaseIterable, Comparable {
     func title(of event: LaborEvent) -> String {
         guard self == .toddler else { return event.title }
         switch event.kind {
-        case .fed where event.feed == .solids: return "Meal"
+        case .fed where event.feed == .solids: return event.foodTitle("Meal")
         case .diaper: return event.diaper == nil ? "Potty" : "Potty · " + event.title.lowercased()
         default: return event.title
         }

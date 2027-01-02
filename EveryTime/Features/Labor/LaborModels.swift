@@ -157,7 +157,7 @@ struct LaborEvent: Identifiable, Codable, Hashable {
             case .breast: "Breastfeeding"
             case .pumped: "Breast milk bottle"
             case .formula: "Formula"
-            case .solids: "Solids"
+            case .solids: "Baby food"
             }
         }
         var isBottle: Bool { self == .pumped || self == .formula }
@@ -169,13 +169,18 @@ struct LaborEvent: Identifiable, Codable, Hashable {
     var fluid: Fluid?
     var text: String?
     var stage: LaborStage?
-    /// ml for a bottle, minutes at the breast or of an activity, 0–10 pain, 1–5 mood.
+    /// ml for a bottle or water, minutes at the breast or of an activity, 0–10 pain, 1–5 mood.
     var level: Int?
     var diaper: Diaper?
     var pee: PeeAmount?
     var stool: Stool?
     var texture: Texture?
     var feed: Feed?
+    /// Names, for baby food.
+    var foods: [String]?
+    var eaten: Eaten?
+    var liking: Liking?
+    var reaction: Reaction?
     var note: String?
     /// The alarm an `.alarm` (or older `.meds`) entry belongs to.
     var med: UUID?
@@ -205,8 +210,9 @@ struct LaborEvent: Identifiable, Codable, Hashable {
             return parts.joined(separator: " · ")
         case .fed:
             guard let feed else { return [text, level.map { "\($0) ml" }].compactMap { $0 }.joined(separator: " · ").nilIfEmpty ?? "Feed" }
-            let amount = level.map { feed == .breast ? "\($0) min" : feed == .solids ? "" : "\($0) ml" }
-            return [feed.title, amount?.nilIfEmpty, feed == .breast ? text : nil].compactMap { $0 }.joined(separator: " · ")
+            if feed == .solids { return foodTitle() }
+            let amount = level.map { feed == .breast ? "\($0) min" : "\($0) ml" }
+            return [feed.title, amount, feed == .breast ? text : nil].compactMap { $0 }.joined(separator: " · ")
         case .pain: return level.map { "Pain · \($0) / 10" } ?? "Pain"
         case .mood: return level.map { "Mood · " + Self.moods[$0 - 1] } ?? "Mood"
         case .activity: return [text ?? kind.title, level.map { LaborAnalysis.span(Double($0) * 60) }].compactMap { $0 }.joined(separator: " · ")
@@ -249,6 +255,10 @@ extension LaborEvent {
         stool = try c.decodeIfPresent(Stool.self, forKey: .stool)
         texture = try c.decodeIfPresent(Texture.self, forKey: .texture)
         feed = try c.decodeIfPresent(Feed.self, forKey: .feed)
+        foods = try c.decodeIfPresent([String].self, forKey: .foods)
+        eaten = try c.decodeIfPresent(Eaten.self, forKey: .eaten)
+        liking = try c.decodeIfPresent(Liking.self, forKey: .liking)
+        reaction = try c.decodeIfPresent(Reaction.self, forKey: .reaction)
         note = try c.decodeIfPresent(String.self, forKey: .note)
         med = try c.decodeIfPresent(UUID.self, forKey: .med)
         about = try c.decodeIfPresent(String.self, forKey: .about)

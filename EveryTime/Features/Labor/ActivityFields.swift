@@ -40,6 +40,7 @@ extension LaborEvent {
 
     /// The small line under a history row.
     var caption: String? {
+        if let food = foodCaption { return [food, note].compactMap { $0 }.joined(separator: " · ") }
         guard kind == .activity, level != nil else { return note }
         return ["until \(LaborAnalysis.time(finish))", note].compactMap { $0 }.joined(separator: " · ")
     }

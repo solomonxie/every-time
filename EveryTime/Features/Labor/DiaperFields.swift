@@ -142,8 +142,8 @@ struct DiaperFields: View {
     }
 }
 
-private extension View {
-    func choiceBackground(isOn: Bool, tint: Color, fill: Color = .gray) -> some View {
+extension View {
+    func choiceBackground(isOn: Bool, tint: Color = .accentColor, fill: Color = .gray) -> some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         return background(isOn ? tint.opacity(0.25) : fill.opacity(0.16), in: shape)
             .overlay { if isOn { shape.strokeBorder(tint, lineWidth: 2) } }
@@ -205,7 +205,7 @@ extension LaborEvent {
 
     /// Drawn instead of the tinted circle; a diaper with both or no details keeps the diaper icon.
     var badge: Badge? {
-        if kind == .fed { return .emoji(feed == .breast ? "🤱" : feed == .solids ? "🥣" : "🍼") }
+        if kind == .fed { return .emoji(feed == .breast ? "🤱" : isWater ? "💧" : feed == .solids ? foods?.first.map { BabyFood.named($0).emoji } ?? "🍌" : "🍼") }
         if kind == .activity { return text.flatMap(Self.emoji(forActivity:)).map(Badge.emoji) }
         guard kind == .diaper || kind == .wet || kind == .dirty else { return nil }
         switch (wets, dirties) {

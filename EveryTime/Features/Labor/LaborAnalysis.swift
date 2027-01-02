@@ -159,7 +159,7 @@ struct LaborAnalysis {
 
     /// Taps of `kind` in the 24 hours up to now.
     func tally(_ kind: LaborEvent.Kind) -> Int {
-        events.filter { ($0.kind == kind || (kind == .wet && $0.wets) || (kind == .dirty && $0.dirties)) && $0.time <= now && now.timeIntervalSince($0.time) < 24 * 3600 }.count
+        events.filter { (($0.kind == kind && !$0.isWater) || (kind == .wet && $0.wets) || (kind == .dirty && $0.dirties)) && $0.time <= now && now.timeIntervalSince($0.time) < 24 * 3600 }.count
     }
     /// Time since the current run began: back from the latest real contraction while each gap is at most `gap`.
     func tracked(gapsUpTo gap: TimeInterval) -> TimeInterval {

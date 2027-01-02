@@ -149,7 +149,7 @@ enum CareAlarm {
         } else {
             let fed = key == CareAlarmKind.feed.rawValue
             event = LaborEvent(kind: fed ? .fed : .diaper, time: .now)
-            if fed { event.feed = profile.events.last { $0.kind == .fed && $0.feed != nil }?.feed }
+            if fed { event.feed = profile.events.last { $0.isFeed && $0.feed != nil }?.feed }
         }
         profile.events.append(event)
         await write(profile, into: &profiles)

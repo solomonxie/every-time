@@ -17,7 +17,7 @@ struct DaySummary: Equatable {
         let today = events.filter { $0.time >= start && $0.time < end && $0.time <= now && Self.counts($0) }
             .sorted { $0.time < $1.time }
         for event in today {
-            if event.kind == .fed {
+            if event.isFeed {
                 feeds += 1
                 if event.feed == .breast { breastFeeds += 1 }
                 if event.feed == .pumped || event.feed == .formula {

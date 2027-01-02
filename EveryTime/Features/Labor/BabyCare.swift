@@ -279,7 +279,7 @@ struct CarePage: View {
     }
 
     private func tile(_ type: CareType) -> some View {
-        let past = events.filter { type.matches($0) && $0.time <= now }
+        let past = events.filter { type.matches($0) && !$0.isWater && $0.time <= now }
         let last = past.max { $0.time < $1.time }
         let detail: String = {
             guard let last else { return "not yet" }
@@ -378,6 +378,9 @@ struct CareEditor: View {
     var author: JoinState.Person?
     var birth: Date?
     var activityNames: [LaborEvent.ActivityName] = []
+    /// The whole log: last amounts, and which foods were given.
+    var log: [LaborEvent] = []
+    var renameFood: (_ old: String, _ new: String) -> Void = { _, _ in }
     @Environment(\.dismiss) private var dismiss
 
     @State private var fit: CGFloat = 340
@@ -397,19 +400,7 @@ struct CareEditor: View {
                 case .diaper:
                     DiaperFields(event: $event, day: birth.map { PostpartumStage(birth: $0, now: event.time).day })
                 case .fed:
-                    Picker("Type", selection: $event.feed) {
-                        Text("Not set").tag(LaborEvent.Feed?.none)
-                        ForEach(LaborEvent.Feed.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
-                    }
-                    if event.feed == .breast {
-                        Stepper(event.level.map { "\($0) min" } ?? "Minutes: not set", value: Binding(get: { event.level ?? 0 }, set: { event.level = $0 == 0 ? nil : $0 }), in: 0...90)
-                        Picker("Side", selection: $event.text) {
-                            Text("Not set").tag(String?.none)
-                            ForEach(["Left", "Right", "Both"], id: \.self) { Text($0).tag(Optional($0)) }
-                        }
-                    } else if event.feed?.isBottle == true {
-                        AmountField(title: "Amount", unit: "ml", value: $event.level, range: 0...500, step: 10)
-                    }
+                    FeedFields(event: $event, log: log, birth: birth, renameFood: renameFood)
                 case .pain:
                     Stepper(event.level.map { "Pain \($0) / 10" } ?? "Pain: not set", value: Binding(get: { event.level ?? 0 }, set: { event.level = $0 }), in: 0...10)
                 case .mood:
@@ -459,6 +450,8 @@ struct CareEditor: View {
     private var typeTitle: String {
         if event.kind == .activity, !activityName.isEmpty { return activityName }
         if event.kind == .diaper, let title = event.diaperTitle { return title }
+        if event.isWater { return BabyFood.water }
+        if event.kind == .fed, let feed = event.feed { return feed.short }
         let stage = birth.map { BabyStage.at(event.time, birth: $0) }
         return stage?.types.first { $0.kind == event.kind && $0.name == nil }?.title ?? event.kind.tileTitle
     }
