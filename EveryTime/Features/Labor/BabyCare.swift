@@ -408,7 +408,7 @@ struct CareEditor: View {
                             ForEach(["Left", "Right", "Both"], id: \.self) { Text($0).tag(Optional($0)) }
                         }
                     } else if event.feed?.isBottle == true {
-                        Stepper(event.level.map { "\($0) ml" } ?? "Amount: not set", value: Binding(get: { event.level ?? 0 }, set: { event.level = $0 == 0 ? nil : $0 }), in: 0...300, step: 10)
+                        AmountField(title: "Amount", unit: "ml", value: $event.level, range: 0...500, step: 10)
                     }
                 case .pain:
                     Stepper(event.level.map { "Pain \($0) / 10" } ?? "Pain: not set", value: Binding(get: { event.level ?? 0 }, set: { event.level = $0 }), in: 0...10)
